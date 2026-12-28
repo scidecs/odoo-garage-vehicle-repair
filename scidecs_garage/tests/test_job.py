@@ -1,10 +1,13 @@
 # -*- coding: utf-8 -*-
 from datetime import timedelta
 
+from psycopg2 import IntegrityError
+
 from odoo import fields
 from odoo.exceptions import UserError, ValidationError
 from odoo.fields import Command
 from odoo.tests import TransactionCase, tagged
+from odoo.tools import mute_logger
 
 from ..models.compat import storable_values
 from .common import GarageMixin
@@ -23,7 +26,7 @@ class TestGarageJob(GarageMixin, TransactionCase):
         Vehicle = self.env["garage.vehicle"]
         self.assertEqual(Vehicle._find_plate("mh12ab 1234"), self.vehicle)
         self.assertFalse(Vehicle._find_plate(" - "))
-        with self.assertRaises(Exception), self.env.cr.savepoint():
+        with self.assertRaises(IntegrityError), mute_logger("odoo.sql_db"), self.env.cr.savepoint():
             Vehicle.create({"plate": "MH12AB1234", "partner_id": self.owner.id})
         for vals in ({"plate": "--"}, {"plate": "A1", "year": 1200}, {"plate": "A1", "odometer": -1}):
             with self.assertRaises(ValidationError):

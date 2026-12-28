@@ -77,7 +77,7 @@ class TestGarageRights(GarageMixin, TransactionCase):
             job.with_user(stranger).read(["name"])
         twin = self.env["garage.vehicle"].with_user(stranger).create({"plate": "MH 12 AB 1234", "partner_id": self.owner.id})  # the same car may visit both
         self.assertEqual(twin.company_id, other)
-        with self.assertRaises(Exception), self.env.cr.savepoint():
+        with self.assertRaises(UserError), self.env.cr.savepoint():  # not readable, or of another company
             self.env["garage.job"].with_user(self.advisor).create({"vehicle_id": twin.id, "request": "x"})
 
     def test_delete(self):
