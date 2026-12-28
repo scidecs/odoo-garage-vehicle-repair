@@ -28,7 +28,7 @@ class TestGarageJob(GarageMixin, TransactionCase):
         self.assertFalse(Vehicle._find_plate(" - "))
         with self.assertRaises(IntegrityError), mute_logger("odoo.sql_db"), self.env.cr.savepoint():
             Vehicle.create({"plate": "MH12AB1234", "partner_id": self.owner.id})
-        for vals in ({"plate": "--"}, {"plate": "A1", "year": 1200}, {"plate": "A1", "odometer": -1}):
+        for vals in ({"plate": "--"}, {"plate": "A1", "year": "1200"}, {"plate": "A1", "year": "abcd"}, {"plate": "A1", "odometer": -1}):
             with self.assertRaises(ValidationError):
                 Vehicle.create(dict({"partner_id": self.owner.id}, **vals))
 
@@ -126,6 +126,7 @@ class TestGarageJob(GarageMixin, TransactionCase):
         job.line_ids[2].write({"decision": "declined"})
         job.with_user(self.technician).action_start()
         self.assertEqual((job.state, job.technician_id), ("work", self.technician))
+        self.assertEqual(job.line_ids[1].technician_id, self.technician)
         with self.assertRaises(UserError):
             job.with_user(self.technician).action_ready()  # the pads are not fitted
         pads = job.line_ids[0]

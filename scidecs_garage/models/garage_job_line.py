@@ -144,6 +144,9 @@ class GarageJobLine(models.Model):
                     raise UserError(self.env._("Take %s out first: it is marked as fitted.", line.name))
         before = {line.id: (line.product_id, line.name, line.quantity, line.amount_total) for line in self if line.decision == "approved"} if changed else {}
         result = super().write(vals)
+        if vals.get("hours"):  # work has a name on it
+            for line in self.filtered(lambda line: not line.technician_id and line.job_id.technician_id):
+                line.technician_id = line.job_id.technician_id
         if "decision" in vals and not self.env.su:
             self._record_decision()
         elif before:

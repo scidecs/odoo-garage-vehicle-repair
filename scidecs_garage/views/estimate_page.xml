@@ -18,7 +18,7 @@
                     </div>
                     <div class="bg-white rounded p-3 mb-3 border">
                         <h1 class="h4 mb-1">Estimate for <t t-out="job.plate"/></h1>
-                        <div class="text-muted"><t t-out="job.vehicle_name"/>, <t t-out="job.name"/></div>
+                        <div class="text-muted"><t t-if="job.vehicle_name"><t t-out="job.vehicle_name"/>, </t><t t-out="job.name"/></div>
                         <div class="mt-2" style="white-space: pre-line;" t-out="job.request"/>
                     </div>
 
@@ -49,7 +49,7 @@
                                     <span class="fw-bold" t-out="line.name"/>
                                     <span t-if="line.urgency == 'urgent'" class="badge text-bg-danger ms-1">Urgent</span>
                                     <span t-if="line.urgency == 'soon'" class="badge text-bg-warning ms-1">Soon</span>
-                                    <div class="text-muted" t-if="line.quantity != 1"><t t-out="'%g' % line.quantity"/> pieces or hours</div>
+                                    <div class="text-muted" t-if="line.quantity != 1">Quantity: <t t-out="'%g' % line.quantity"/></div>
                                 </div>
                                 <div class="fw-bold"><t t-call="scidecs_garage.estimate_amount"><t t-set="amount" t-value="line.amount_total"/></t></div>
                             </div>

@@ -4,7 +4,7 @@
         <h2 style="font-family: inherit;"><t t-out="heading"/> <span t-out="job.name"/></h2>
         <table class="table table-sm table-borderless" style="width: 100%;">
             <tr>
-                <td style="width: 50%;"><strong t-out="job.plate"/><br/><span t-out="job.vehicle_name"/><br/>
+                <td style="width: 50%;"><strong t-out="job.plate"/><br/><span t-if="job.vehicle_name" t-out="job.vehicle_name"/><br/>
                     <t t-if="job.vehicle_id.vin">VIN <span t-out="job.vehicle_id.vin"/><br/></t>
                     <t t-if="job.odometer"><span t-out="job.odometer"/> <span t-field="job.odometer_unit"/></t><t t-if="job.fuel_level">, fuel <span t-field="job.fuel_level"/></t></td>
                 <td><strong t-out="job.partner_id.display_name"/><br/><span t-if="job.phone" t-out="job.phone"/><br/>

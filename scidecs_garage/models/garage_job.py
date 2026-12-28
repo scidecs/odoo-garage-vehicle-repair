@@ -27,7 +27,7 @@ class GarageJob(models.Model):
     currency_id = fields.Many2one(related="company_id.currency_id")
     vehicle_id = fields.Many2one("garage.vehicle", required=True, index=True, ondelete="restrict", domain="[('company_id', '=', company_id)]")
     plate = fields.Char(related="vehicle_id.plate", store=True, string="Number Plate")
-    vehicle_name = fields.Char(related="vehicle_id.display_name", string="Vehicle Name")
+    vehicle_name = fields.Char(related="vehicle_id.kind_name", string="Make and Model")
     make_id = fields.Many2one(related="vehicle_id.make_id", store=True)
     partner_id = fields.Many2one("res.partner", string="Customer", required=True, index=True, tracking=True,
                                  compute="_compute_partner_id", store=True, readonly=False, precompute=True)
@@ -267,6 +267,7 @@ class GarageJob(models.Model):
             if not job.line_ids.filtered(lambda line: line.decision == "approved"):
                 raise UserError(self.env._("The customer has not approved anything yet."))
             job._set_state("work", **({} if job.technician_id else {"technician_id": self.env.uid}))
+            job.line_ids.filtered(lambda line: line.decision == "approved" and not line.technician_id).technician_id = job.technician_id
         return True
 
     def action_ready(self):

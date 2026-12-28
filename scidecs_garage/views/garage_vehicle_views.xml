@@ -8,7 +8,7 @@
                 <field name="plate"/>
                 <field name="make_id"/>
                 <field name="model_id"/>
-                <field name="year" optional="hide" options="{'format': false}"/>
+                <field name="year" optional="hide"/>
                 <field name="partner_id"/>
                 <field name="phone" widget="phone"/>
                 <field name="odometer"/>
@@ -46,7 +46,7 @@
                             <field name="phone" widget="phone"/>
                             <field name="make_id"/>
                             <field name="model_id" context="{'default_make_id': make_id}"/>
-                            <field name="year" options="{'format': false}"/>
+                            <field name="year"/>
                             <field name="vin"/>
                         </group>
                         <group>
@@ -63,7 +63,7 @@
                         <page string="History" name="history">
                             <field name="job_ids" readonly="1">
                                 <list>
-                                    <field name="received_on" widget="date"/>
+                                    <field name="received_on" widget="datetime" options="{'show_time': false}"/>
                                     <field name="name"/>
                                     <field name="request"/>
                                     <field name="odometer"/>
@@ -79,7 +79,7 @@
                                     <field name="job_id"/>
                                     <field name="name"/>
                                     <field name="urgency" widget="badge" decoration-danger="urgency == 'urgent'" decoration-warning="urgency == 'soon'"/>
-                                    <field name="decided_on" widget="date"/>
+                                    <field name="decided_on" widget="datetime" options="{'show_time': false}"/>
                                 </list>
                             </field>
                         </page>

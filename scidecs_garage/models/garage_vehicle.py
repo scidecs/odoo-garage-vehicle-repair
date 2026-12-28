@@ -53,7 +53,8 @@ class GarageVehicle(models.Model):
     phone = fields.Char(related="partner_id.phone", string="Phone")
     make_id = fields.Many2one("garage.make", string="Make")
     model_id = fields.Many2one("garage.model", string="Model", domain="[('make_id', '=', make_id)]")
-    year = fields.Integer()
+    kind_name = fields.Char(compute="_compute_kind_name", string="Make and Model")
+    year = fields.Char(size=4)
     vin = fields.Char(string="VIN", help="Chassis number")
     color = fields.Char(string="Colour")
     fuel = fields.Selection([("petrol", "Petrol"), ("diesel", "Diesel"), ("hybrid", "Hybrid"), ("electric", "Electric"),
@@ -76,11 +77,15 @@ class GarageVehicle(models.Model):
         for vehicle in self:
             vehicle.plate_key = plate_key(vehicle.plate)
 
+    @api.depends("make_id", "model_id")
+    def _compute_kind_name(self):
+        for vehicle in self:
+            vehicle.kind_name = " ".join(name for name in (vehicle.make_id.name, vehicle.model_id.name) if name)
+
     @api.depends("plate", "make_id", "model_id")
     def _compute_display_name(self):
         for vehicle in self:
-            kind = " ".join(name for name in (vehicle.make_id.name, vehicle.model_id.name) if name)
-            vehicle.display_name = "%s (%s)" % (vehicle.plate or "", kind) if kind else vehicle.plate or ""
+            vehicle.display_name = "%s (%s)" % (vehicle.plate or "", vehicle.kind_name) if vehicle.kind_name else vehicle.plate or ""
 
     @api.depends("job_ids")
     def _compute_job_count(self):
@@ -97,7 +102,7 @@ class GarageVehicle(models.Model):
         for vehicle in self:
             if not plate_key(vehicle.plate):
                 raise ValidationError(self.env._("A number plate needs letters or digits."))
-            if vehicle.year and not 1900 <= vehicle.year <= fields.Date.today().year + 1:
+            if vehicle.year and not (vehicle.year.isdigit() and 1900 <= int(vehicle.year) <= fields.Date.today().year + 1):
                 raise ValidationError(self.env._("Check the year of %s.", vehicle.plate))
             if vehicle.odometer < 0:
                 raise ValidationError(self.env._("The odometer can't be negative."))
