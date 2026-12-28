@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="estimate_amount"><span class="text-nowrap" t-out="amount" t-options="{'widget': 'monetary', 'display_currency': job.currency_id}"/></template>
+
+    <template id="estimate_page">
+        <t t-call="web.layout">
+            <t t-set="title">Estimate <t t-out="job.name"/></t>
+            <t t-set="head">
+                <meta name="viewport" content="width=device-width, initial-scale=1"/>
+                <meta name="robots" content="noindex"/>
+                <t t-call-assets="web.assets_frontend" t-js="false"/>
+            </t>
+            <div style="min-height: 100vh; background-color: #f4f5f7; color: #1f2933;">
+                <main class="mx-auto p-3" style="max-width: 640px;">
+                    <div class="text-center my-3">
+                        <img t-if="job.company_id.logo" t-att-src="'/web/binary/company_logo?company=%s' % job.company_id.id" alt="" style="max-height: 56px; max-width: 220px;"/>
+                        <div class="fw-bold mt-1" t-out="job.company_id.name"/>
+                    </div>
+                    <div class="bg-white rounded p-3 mb-3 border">
+                        <h1 class="h4 mb-1">Estimate for <t t-out="job.plate"/></h1>
+                        <div class="text-muted"><t t-out="job.vehicle_name"/>, <t t-out="job.name"/></div>
+                        <div class="mt-2" style="white-space: pre-line;" t-out="job.request"/>
+                    </div>
+
+                    <div t-if="problem" class="alert alert-warning" role="alert">
+                        <t t-if="problem == 'changed'">The estimate was changed while you were reading. Please look at it once more.</t>
+                        <t t-elif="problem == 'name'">Please type your name.</t>
+                        <t t-else="">Please choose Yes or No for every item.</t>
+                    </div>
+
+                    <div t-if="findings" class="bg-white rounded p-3 mb-3 border">
+                        <h2 class="h6">What we found</h2>
+                        <div t-foreach="findings" t-as="finding" class="d-flex gap-3 py-2 border-top">
+                            <img t-if="finding.photo" t-att-src="'/garage/estimate/%s/photo/%s' % (token, finding.id)" alt="" class="rounded" style="width: 88px; height: 66px; object-fit: cover;"/>
+                            <div>
+                                <span class="fw-bold" t-out="finding.name"/>
+                                <span t-attf-class="badge ms-1 {{'text-bg-danger' if finding.result == 'urgent' else 'text-bg-warning'}}"><t t-if="finding.result == 'urgent'">Urgent</t><t t-else="">Soon</t></span>
+                                <div t-if="finding.note" t-out="finding.note"/>
+                            </div>
+                        </div>
+                    </div>
+
+                    <form t-if="pending and job.state != 'delivered'" method="post" t-attf-action="/garage/estimate/{{token}}/answer">
+                        <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                        <input type="hidden" name="key" t-att-value="key"/>
+                        <div t-foreach="pending" t-as="line" class="bg-white rounded p-3 mb-2 border">
+                            <div class="d-flex justify-content-between gap-3">
+                                <div>
+                                    <span class="fw-bold" t-out="line.name"/>
+                                    <span t-if="line.urgency == 'urgent'" class="badge text-bg-danger ms-1">Urgent</span>
+                                    <span t-if="line.urgency == 'soon'" class="badge text-bg-warning ms-1">Soon</span>
+                                    <div class="text-muted" t-if="line.quantity != 1"><t t-out="'%g' % line.quantity"/> pieces or hours</div>
+                                </div>
+                                <div class="fw-bold"><t t-call="scidecs_garage.estimate_amount"><t t-set="amount" t-value="line.amount_total"/></t></div>
+                            </div>
+                            <div class="btn-group w-100 mt-2" role="group" t-att-aria-label="line.name">
+                                <input type="radio" class="btn-check" t-attf-name="line_{{line.id}}" t-attf-id="yes_{{line.id}}" value="yes" required="required"/>
+                                <label class="btn btn-outline-success py-2" t-attf-for="yes_{{line.id}}">Yes, do it</label>
+                                <input type="radio" class="btn-check" t-attf-name="line_{{line.id}}" t-attf-id="no_{{line.id}}" value="no" required="required"/>
+                                <label class="btn btn-outline-secondary py-2" t-attf-for="no_{{line.id}}">Not now</label>
+                            </div>
+                        </div>
+                        <div class="bg-white rounded p-3 mb-3 border">
+                            <div class="d-flex justify-content-between"><span>If you approve everything, with tax</span>
+                                <span class="fw-bold"><t t-call="scidecs_garage.estimate_amount"><t t-set="amount" t-value="sum(pending.mapped('amount_total'))"/></t></span></div>
+                            <label for="garage_name" class="form-label mt-3">Your name</label>
+                            <input id="garage_name" name="name" class="form-control" maxlength="80" required="required" autocomplete="name"/>
+                            <button type="submit" class="btn btn-primary w-100 mt-3 py-2">Send my answer</button>
+                        </div>
+                    </form>
+
+                    <div t-if="decided" class="bg-white rounded p-3 mb-3 border">
+                        <h2 class="h6">Your answers</h2>
+                        <div t-foreach="decided" t-as="line" class="d-flex justify-content-between gap-3 py-2 border-top">
+                            <div><t t-out="line.name"/>
+                                <div class="text-muted small"><t t-if="line.decision == 'approved'">Approved</t><t t-else="">Not now</t><t t-if="line.decided_by">, <t t-out="line.decided_by"/></t></div></div>
+                            <div t-attf-class="{{'' if line.decision == 'approved' else 'text-decoration-line-through text-muted'}}"><t t-call="scidecs_garage.estimate_amount"><t t-set="amount" t-value="line.amount_total"/></t></div>
+                        </div>
+                        <div class="d-flex justify-content-between pt-2 border-top fw-bold"><span>Approved, with tax</span>
+                            <t t-call="scidecs_garage.estimate_amount"><t t-set="amount" t-value="job.amount_approved"/></t></div>
+                        <p t-if="not pending" class="mt-3 mb-0">Thank you. We go ahead with the approved items.</p>
+                    </div>
+
+                    <p class="text-center text-muted small">
+                        Questions? <t t-if="job.company_id.phone">Call <a t-attf-href="tel:{{job.company_id.phone}}" t-out="job.company_id.phone"/>.</t><t t-else="">Please call the workshop.</t>
+                    </p>
+                </main>
+            </div>
+        </t>
+    </template>
+</odoo>

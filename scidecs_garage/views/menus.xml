@@ -1,5 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <menuitem id="menu_scidecs_garage_root" name="Garage" sequence="90"
+    <menuitem id="menu_scidecs_garage_root" name="Garage" sequence="70" groups="group_garage_technician"
               web_icon="scidecs_garage,static/description/icon.png"/>
+    <menuitem id="menu_garage_board" name="Board" parent="menu_scidecs_garage_root" action="action_garage_board" sequence="10"/>
+    <menuitem id="menu_garage_intake" name="New Job Card" parent="menu_scidecs_garage_root" action="action_garage_intake" sequence="20" groups="group_garage_advisor"/>
+    <menuitem id="menu_garage_job" name="Job Cards" parent="menu_scidecs_garage_root" action="action_garage_job" sequence="30"/>
+    <menuitem id="menu_garage_vehicle" name="Vehicles" parent="menu_scidecs_garage_root" action="action_garage_vehicle" sequence="40"/>
+    <menuitem id="menu_garage_report" name="Work and Sales" parent="menu_scidecs_garage_root" action="action_garage_report" sequence="50" groups="group_garage_manager"/>
+    <menuitem id="menu_garage_config" name="Configuration" parent="menu_scidecs_garage_root" sequence="90" groups="group_garage_manager"/>
+    <menuitem id="menu_garage_product" name="Parts and Labour" parent="menu_garage_config" action="action_garage_product" sequence="10"/>
+    <menuitem id="menu_garage_package" name="Service Packages" parent="menu_garage_config" action="action_garage_package" sequence="20"/>
+    <menuitem id="menu_garage_checklist" name="Checklists" parent="menu_garage_config" action="action_garage_checklist" sequence="30"/>
+    <menuitem id="menu_garage_make" name="Makes and Models" parent="menu_garage_config" action="action_garage_make" sequence="40"/>
 </odoo>

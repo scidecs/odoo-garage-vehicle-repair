@@ -1,3 +1,33 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
+    <record id="rule_garage_vehicle_company" model="ir.rule">
+        <field name="name">garage.vehicle: own companies</field>
+        <field name="model_id" ref="model_garage_vehicle"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_garage_job_company" model="ir.rule">
+        <field name="name">garage.job: own companies</field>
+        <field name="model_id" ref="model_garage_job"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_garage_job_line_company" model="ir.rule">
+        <field name="name">garage.job.line: own companies</field>
+        <field name="model_id" ref="model_garage_job_line"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_garage_inspection_line_company" model="ir.rule">
+        <field name="name">garage.inspection.line: own companies</field>
+        <field name="model_id" ref="model_garage_inspection_line"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_garage_package_company" model="ir.rule">
+        <field name="name">garage.package: own companies</field>
+        <field name="model_id" ref="model_garage_package"/>
+        <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_garage_package_line_company" model="ir.rule">
+        <field name="name">garage.package.line: own companies</field>
+        <field name="model_id" ref="model_garage_package_line"/>
+        <field name="domain_force">['|', ('package_id.company_id', '=', False), ('package_id.company_id', 'in', company_ids)]</field>
+    </record>
 </odoo>
