@@ -181,6 +181,55 @@ class TestGarageJob(GarageMixin, TransactionCase):
         with self.assertRaises(UserError):
             job.line_ids.action_fit()
 
+    def test_nothing_slips_through_at_the_end(self):
+        job = self._job(self.labour)
+        job.action_approve_all()
+        job.action_start()
+        job.action_ready()
+        late = self.env["garage.job.line"].with_user(self.advisor).create({"job_id": job.id, "product_id": self.pads.id})
+        self.env["account.move"].browse(job.action_invoice()["res_id"])
+        with self.assertRaises(UserError):
+            job.action_deliver()  # the pads wait for an answer
+        late.decision = "approved"
+        job.action_invoice()
+        with self.assertRaises(UserError):
+            job.action_deliver()  # and then they are not fitted
+        job.action_back_to_work()
+        late.action_fit()
+        job.action_ready()
+        job.action_deliver()
+        job.next_service_date = "2030-01-15"
+        self.assertEqual(str(self.vehicle.next_service_date), "2030-01-15")
+        with self.assertRaises(UserError):
+            job.write({"inspection_ids": [Command.create({"name": "Late finding"})]})
+
+    def test_credit_note(self):
+        job = self._job(self.labour)
+        job.action_approve_all()
+        job.action_start()
+        invoice = self.env["account.move"].browse(job.action_invoice()["res_id"])
+        invoice.action_post()
+        refund = invoice._reverse_moves([{"invoice_date": fields.Date.today()}], cancel=True)
+        self.assertEqual((refund.garage_job_id, invoice.payment_state), (job, "reversed"))
+        self.assertFalse(job.line_ids.invoiced)
+        again = self.env["account.move"].browse(job.action_invoice()["res_id"])
+        self.assertEqual(again.amount_total, 44)
+        self.assertTrue(job.line_ids.invoiced)
+
+    def test_price_in_another_currency(self):
+        other = self.env["res.currency"].with_context(active_test=False).search([("id", "!=", self.company.currency_id.id)], limit=1)
+        other.active = True
+        company = self.env["res.company"].create({"name": "Garage Abroad", "currency_id": other.id})
+        self.env["res.currency.rate"].create({"currency_id": other.id, "company_id": company.id, "name": fields.Date.today(), "rate": 1})
+        self.env["res.currency.rate"].create({"currency_id": self.company.currency_id.id, "company_id": company.id, "name": fields.Date.today(), "rate": 0.5})
+        manager = self._user("abroad", "scidecs_garage.group_garage_manager", companies=company)
+        product = self.env["product.product"].create({"name": "Bulb", "list_price": 10, "taxes_id": False})
+        vehicle = self.env["garage.vehicle"].with_user(manager).create({"plate": "X 1", "partner_id": self.owner.id})
+        job = self.env["garage.job"].with_user(manager).create({"vehicle_id": vehicle.id, "request": "Light"})
+        line = self.env["garage.job.line"].with_user(manager).create({"job_id": job.id, "product_id": product.id})
+        source = product.with_company(company).currency_id
+        self.assertAlmostEqual(line.price_unit, source._convert(10, other, company, fields.Date.today()), 2)
+
     def test_cancelled_invoice_frees_the_items(self):
         job = self._job(self.labour)
         job.action_approve_all()
@@ -219,6 +268,11 @@ class TestGarageJob(GarageMixin, TransactionCase):
         Vehicle._cron_remind()
         self.assertEqual(self.vehicle.activity_ids.user_id, self.advisor)
         self.assertEqual(len(self.vehicle.activity_ids), 1)
+        self.vehicle.activity_ids.unlink()
+        self.advisor.active = False
+        self.vehicle.next_service_date = fields.Date.today() + timedelta(days=6)
+        Vehicle._cron_remind()
+        self.assertTrue(self.vehicle.activity_ids.user_id.has_group("scidecs_garage.group_garage_manager"))
 
     def test_printouts(self):
         job = self._job(self.pads, belongings="Child seat")
@@ -226,4 +280,6 @@ class TestGarageJob(GarageMixin, TransactionCase):
         job.write({"inspection_ids": [Command.create({"name": "Exhaust", "result": "soon", "note": "Rust"})]})
         for report, text in (("job_card", "Child seat"), ("estimate", "Brake pads"), ("inspection", "Rust")):
             html, _kind = self.env["ir.actions.report"].with_user(self.advisor)._render_qweb_html("scidecs_garage.action_report_%s" % report, job.ids)
-            self.assertIn(text, html.decode() if isinstance(html, bytes) else html)
+            page = html.decode() if isinstance(html, bytes) else html
+            self.assertIn(text, page)
+            self.assertIn({"job_card": "Job Card", "estimate": "Estimate", "inspection": "Inspection"}[report], page)

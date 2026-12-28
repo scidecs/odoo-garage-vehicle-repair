@@ -143,13 +143,18 @@ class GarageVehicle(models.Model):
         return self.env["garage.intake"]._open(self.plate)
 
     @api.model
+    def _a_manager(self, company):
+        """Somebody to remind when every advisor of the vehicle has left."""
+        users = self.env["res.users"].search([("share", "=", False), ("company_ids", "in", company.ids)], order="id")
+        return users.filtered(lambda user: user.has_group("scidecs_garage.group_garage_manager"))[:1]
+
+    @api.model
     def _cron_remind(self):
         """Two weeks before a service is due, the advisor of the last visit gets a to-do to call the customer."""
         today = fields.Date.context_today(self)
         for vehicle in self.search([("next_service_date", "!=", False), ("next_service_date", "<=", today + timedelta(days=REMIND_DAYS)),
                                     ("reminded_on", "=", False)]):
-            last = vehicle.job_ids.sorted("id")[-1:]
-            advisor = last.advisor_id if last.advisor_id.active else self.env["res.users"]
+            advisor = vehicle.job_ids.sorted("id", reverse=True).advisor_id.filtered("active")[:1] or self._a_manager(vehicle.company_id)
             if not advisor:
                 continue
             vehicle.activity_schedule("mail.mail_activity_data_call", date_deadline=max(today, vehicle.next_service_date - timedelta(days=REMIND_DAYS)),

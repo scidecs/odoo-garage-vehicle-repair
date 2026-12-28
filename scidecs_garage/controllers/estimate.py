@@ -11,7 +11,7 @@ class GarageEstimate(http.Controller):
     def _job(self, token):
         if not isinstance(token, str) or not 20 <= len(token) <= 64:
             return None
-        job = request.env["garage.job"].sudo().search([("access_token", "=", token), ("state", "!=", "cancelled")], limit=1)
+        job = request.env["garage.job"].sudo().search([("access_token", "=", token), ("state", "not in", ("cancelled", "delivered"))], limit=1)
         return job if job and hmac.compare_digest(job.access_token, token) else None
 
     def _page(self, job, token, problem=None):
@@ -41,7 +41,7 @@ class GarageEstimate(http.Controller):
         job.line_ids.invalidate_recordset()
         pending = job.line_ids.filtered(lambda line: line.decision == "pending")
         who = " ".join(name.split())[:80]
-        if not pending or job.state == "delivered":
+        if not pending:
             return request.redirect("/garage/estimate/%s" % token)
         if key != job._pending_key():
             return self._page(job, token, "changed")

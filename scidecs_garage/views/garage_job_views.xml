@@ -95,11 +95,12 @@
                     <field name="late" invisible="1"/>
                     <div class="oe_title mw-100">
                         <span class="text-muted"><field name="name"/></span>
-                        <h1 class="d-flex"><field name="priority" widget="priority" class="me-2"/><field name="vehicle_id" class="flex-grow-1" options="{'no_create': True}" readonly="state in ('delivered', 'cancelled')"/></h1>
+                        <h1 class="d-flex"><field name="priority" widget="priority" class="me-2"/><field name="vehicle_id" class="flex-grow-1" options="{'no_create': True}" readonly="state in ('delivered', 'cancelled') or not can_change"/></h1>
                     </div>
                     <group>
                         <group>
-                            <field name="partner_id" readonly="state in ('delivered', 'cancelled')"/>
+                            <field name="can_change" invisible="1"/>
+                            <field name="partner_id" readonly="state in ('delivered', 'cancelled') or not can_change"/>
                             <field name="phone" widget="phone"/>
                             <label for="odometer"/>
                             <div class="o_row"><field name="odometer" class="oe_inline"/> <field name="odometer_unit" class="oe_inline"/></div>
@@ -107,9 +108,9 @@
                             <field name="belongings"/>
                         </group>
                         <group>
-                            <field name="received_on"/>
+                            <field name="received_on" readonly="not can_change"/>
                             <field name="promised_on" decoration-danger="late"/>
-                            <field name="advisor_id" widget="many2one_avatar_user" options="{'no_create': True}"/>
+                            <field name="advisor_id" widget="many2one_avatar_user" options="{'no_create': True}" readonly="not can_change"/>
                             <field name="technician_id" widget="many2one_avatar_user" options="{'no_create': True}"/>
                             <field name="sent_on" invisible="not sent_on"/>
                             <field name="answered_on" invisible="not answered_on"/>
@@ -132,18 +133,19 @@
                                     <field name="invoiced" column_invisible="1"/>
                                     <field name="product_id" readonly="fitted or invoiced"/>
                                     <field name="name" readonly="invoiced"/>
-                                    <field name="kind" optional="hide" readonly="fitted or invoiced"/>
+                                    <field name="can_price" column_invisible="1"/>
+                                    <field name="kind" optional="hide" readonly="fitted or invoiced or not can_price"/>
                                     <field name="urgency" optional="show" widget="badge" decoration-danger="urgency == 'urgent'" decoration-warning="urgency == 'soon'"/>
                                     <field name="quantity" string="Qty" readonly="fitted or invoiced"/>
                                     <field name="available" optional="show" invisible="not stocked" decoration-danger="available &lt; quantity and not fitted"/>
-                                    <field name="price_unit" readonly="invoiced"/>
-                                    <field name="discount" optional="hide" readonly="invoiced"/>
-                                    <field name="tax_ids" widget="many2many_tags" optional="show" readonly="invoiced"/>
+                                    <field name="price_unit" readonly="invoiced or not can_price"/>
+                                    <field name="discount" optional="hide" readonly="invoiced or not can_price"/>
+                                    <field name="tax_ids" widget="many2many_tags" optional="show" readonly="invoiced or not can_price"/>
                                     <field name="amount_total" widget="monetary"/>
                                     <field name="cost" optional="hide" widget="monetary" groups="scidecs_garage.group_garage_manager"/>
                                     <field name="margin" optional="hide" widget="monetary" groups="scidecs_garage.group_garage_manager"/>
                                     <field name="decision" widget="badge" decoration-warning="decision == 'pending'" decoration-success="decision == 'approved'"
-                                           readonly="fitted or invoiced"/>
+                                           readonly="fitted or invoiced or not can_price"/>
                                 </list>
                                 <kanban>
                                     <field name="currency_id"/>
@@ -201,7 +203,7 @@
                             </field>
                         </page>
                         <page string="Work" name="work" invisible="state == 'received' and not amount_approved">
-                            <field name="line_ids" readonly="state != 'work'">
+                            <field name="work_line_ids" readonly="state != 'work'">
                                 <list editable="bottom" create="0" delete="0" decoration-muted="decision != 'approved'">
                                     <field name="name" readonly="1"/>
                                     <field name="kind" readonly="1"/>
@@ -232,8 +234,8 @@
                         <page string="Delivery and Photos" name="delivery">
                             <group>
                                 <group string="Next service">
-                                    <field name="next_service_date"/>
-                                    <field name="next_service_odometer"/>
+                                    <field name="next_service_date" readonly="not can_change"/>
+                                    <field name="next_service_odometer" readonly="not can_change"/>
                                     <field name="delivered_on" invisible="not delivered_on"/>
                                 </group>
                                 <group string="Photos and notes">

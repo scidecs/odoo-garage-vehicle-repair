@@ -22,7 +22,7 @@ class GarageMixin:
         cls.labour = env["product.product"].create({"name": "Labour hour", "type": "service", "list_price": 40, "standard_price": 15, "taxes_id": [Command.set(cls.tax.ids)]})
         cls.warehouse = env["stock.warehouse"].search([("company_id", "=", cls.company.id)], limit=1)
         env["stock.quant"]._update_available_quantity(cls.pads, cls.warehouse.lot_stock_id, 5)
-        cls.make = env["garage.make"].create({"name": "Tamra", "model_ids": [Command.create({"name": "City"})]})
+        cls.make = env["garage.make"].create({"name": "Test Make", "model_ids": [Command.create({"name": "City"})]})
         cls.vehicle = env["garage.vehicle"].create({"plate": "MH 12-AB 1234", "partner_id": cls.owner.id, "make_id": cls.make.id,
                                                     "model_id": cls.make.model_ids.id, "odometer": 40000})
 

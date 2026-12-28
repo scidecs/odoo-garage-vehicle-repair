@@ -2,10 +2,11 @@
 from odoo import api, fields, models
 from odoo.exceptions import AccessError, UserError, ValidationError
 
-from .compat import QTY_DIGITS, is_stocked, move_uom_field
+from .compat import QTY_DIGITS, is_stocked, move_uom_field, refuse_values, without_defaults
 
 ADVISOR, MANAGER = "scidecs_garage.group_garage_advisor", "scidecs_garage.group_garage_manager"
-PRICE_FIELDS = {"price_unit", "discount", "tax_ids", "decision"}
+PRICE_FIELDS = {"price_unit", "discount", "tax_ids", "decision", "kind"}
+OWN_STEPS = {"fitted", "decided_by", "decided_on", "offered_from_id", "offered_again_ids", "move_ids", "invoice_line_ids"}
 WHAT = {"product_id", "name", "quantity", "price_unit", "discount", "tax_ids", "kind"}
 
 
@@ -22,14 +23,14 @@ class GarageJobLine(models.Model):
     currency_id = fields.Many2one(related="job_id.currency_id")
     sequence = fields.Integer(default=10)
     product_id = fields.Many2one("product.product", string="Part or Labour", domain="['|', ('company_id', '=', False), ('company_id', '=', company_id)]")
-    kind = fields.Selection([("part", "Part"), ("labour", "Labour")], compute="_compute_from_product", store=True, readonly=False, required=True, precompute=True)
-    name = fields.Char(string="Description", compute="_compute_from_product", store=True, readonly=False, required=True, precompute=True)
+    kind = fields.Selection([("part", "Part"), ("labour", "Labour")], compute="_compute_kind", store=True, readonly=False, required=True, precompute=True)
+    name = fields.Char(string="Description", compute="_compute_name", store=True, readonly=False, required=True, precompute=True)
     quantity = fields.Float(default=1, digits=QTY_DIGITS, required=True)
-    price_unit = fields.Float(string="Price", digits="Product Price", compute="_compute_from_product", store=True, readonly=False, precompute=True)
+    price_unit = fields.Float(string="Price", digits="Product Price", compute="_compute_price_unit", store=True, readonly=False, precompute=True)
     discount = fields.Float(string="Disc. %", digits="Discount")
-    tax_ids = fields.Many2many("account.tax", "garage_job_line_tax_rel", "line_id", "tax_id", string="Taxes", compute="_compute_from_product",
+    tax_ids = fields.Many2many("account.tax", "garage_job_line_tax_rel", "line_id", "tax_id", string="Taxes", compute="_compute_tax_ids",
                                store=True, readonly=False, precompute=True,
-                               domain="[('type_tax_use', '=', 'sale'), ('company_id', '=', company_id)]")
+                               domain="[('type_tax_use', '=', 'sale'), ('company_id', 'parent_of', company_id)]")
     amount_untaxed = fields.Monetary(compute="_compute_amounts", store=True, string="Without Tax")
     amount_total = fields.Monetary(compute="_compute_amounts", store=True, string="Total")
     urgency = fields.Selection([("urgent", "Urgent"), ("soon", "Soon"), ("normal", "Asked for")], default="normal", required=True)
@@ -47,26 +48,40 @@ class GarageJobLine(models.Model):
     available = fields.Float(compute="_compute_available", string="In Stock", digits=QTY_DIGITS)
     stocked = fields.Boolean(compute="_compute_available")
     invoice_line_ids = fields.One2many("account.move.line", "garage_line_id", groups=ADVISOR)
+    can_price = fields.Boolean(compute="_compute_can_price")
     invoiced = fields.Boolean(compute="_compute_invoiced", store=True, compute_sudo=True)
     cost = fields.Monetary(compute="_compute_cost", store=True, compute_sudo=True, groups=MANAGER)
     margin = fields.Monetary(compute="_compute_cost", store=True, compute_sudo=True, groups=MANAGER)
 
     # ------------------------------------------------------------------ computed
+    # One method for each field: a value that was given for one must not keep the others from being filled in.
     @api.depends("product_id")
-    def _compute_from_product(self):
+    def _compute_kind(self):
         for line in self:
-            product = line.product_id.with_company(line.company_id)
-            if not product:
-                line.kind = line.kind or "labour"
-                line.name = line.name or ""
-                line.price_unit = line.price_unit or 0.0
-                line.tax_ids = line.tax_ids
+            line.kind = "part" if line.product_id and line.product_id.type != "service" else "labour"
+
+    @api.depends("product_id")
+    def _compute_name(self):
+        for line in self:
+            line.name = line.product_id.display_name if line.product_id else line.name or ""
+
+    @api.depends("product_id")
+    def _compute_price_unit(self):
+        for line in self:
+            if not line.product_id:
+                line.price_unit = line.price_unit
                 continue
-            line.kind = "labour" if product.type == "service" else "part"
-            line.name = product.display_name
-            line.price_unit = product.lst_price
-            taxes = product.sudo().taxes_id.filtered(lambda tax: tax.company_id == line.company_id)
-            position = self.env["account.fiscal.position"].sudo().with_company(line.company_id)._get_fiscal_position(line.job_id.partner_id)
+            company = line.job_id.company_id or self.env.company
+            product = line.product_id.with_company(company)
+            line.price_unit = product.currency_id._convert(product.lst_price, company.currency_id, company, fields.Date.context_today(line), round=False)
+
+    @api.depends("product_id", "job_id.partner_id")
+    def _compute_tax_ids(self):
+        for line in self:
+            company = line.job_id.company_id
+            own = company.sudo().parent_ids  # a branch uses the taxes of its parent; the company itself is included
+            taxes = line.product_id.sudo().taxes_id.filtered(lambda tax: tax.company_id in own)
+            position = self.env["account.fiscal.position"].sudo().with_company(company)._get_fiscal_position(line.job_id.partner_id)
             line.tax_ids = position.map_tax(taxes) if position else taxes
 
     @api.depends("quantity", "price_unit", "discount", "tax_ids", "job_id.partner_id")
@@ -89,10 +104,16 @@ class GarageJobLine(models.Model):
             line.available = product.sudo().with_company(line.company_id).with_context(
                 location=line._stock_location().id).qty_available if line.stocked else 0.0
 
-    @api.depends("invoice_line_ids.parent_state")
+    @api.depends_context("uid")
+    def _compute_can_price(self):
+        self.can_price = self.env.user.has_group(ADVISOR)
+
+    @api.depends("invoice_line_ids.parent_state", "invoice_line_ids.move_id.payment_state")
     def _compute_invoiced(self):
+        """On an invoice that still counts: not cancelled, and not taken back in full by a credit note."""
         for line in self:
-            line.invoiced = any(item.parent_state != "cancel" for item in line.invoice_line_ids)
+            line.invoiced = any(item.move_id.move_type == "out_invoice" and item.parent_state != "cancel" and item.move_id.payment_state != "reversed"
+                                for item in line.invoice_line_ids)
 
     @api.depends("quantity", "product_id", "amount_untaxed", "kind")
     def _compute_cost(self):
@@ -114,12 +135,12 @@ class GarageJobLine(models.Model):
     @api.model_create_multi
     def create(self, vals_list):
         advisor = self.env.su or self.env.user.has_group(ADVISOR)
-        for vals in vals_list:
-            if not advisor and PRICE_FIELDS & set(vals):
-                raise AccessError(self.env._("Only an advisor can set prices or record the customer's answer."))
-            if not self.env.su:
-                for name in ("fitted", "decided_by", "decided_on"):
-                    vals.pop(name, None)
+        if not self.env.su:
+            for vals in vals_list:
+                refuse_values(self, vals, OWN_STEPS)
+                if not advisor and PRICE_FIELDS & set(vals):
+                    raise AccessError(self.env._("Only an advisor can set prices or record the customer's answer."))
+            self = without_defaults(self, OWN_STEPS if advisor else OWN_STEPS | PRICE_FIELDS)
         lines = super().create(vals_list)
         for line in lines:
             if line.job_id.state in ("delivered", "cancelled"):
@@ -129,10 +150,8 @@ class GarageJobLine(models.Model):
         return lines
 
     def write(self, vals):
-        vals = dict(vals)
         if not self.env.su:
-            for name in ("fitted", "decided_by", "decided_on", "job_id"):
-                vals.pop(name, None)
+            refuse_values(self, vals, OWN_STEPS | {"job_id"})
             if PRICE_FIELDS & set(vals) and not self.env.user.has_group(ADVISOR):
                 raise AccessError(self.env._("Only an advisor can set prices or record the customer's answer."))
         changed = WHAT & set(vals)
@@ -242,8 +261,9 @@ class GarageJobLine(models.Model):
             raise UserError(self.env._("Open the job card of this vehicle and offer it from there."))
         if self.decision != "declined" or self.offered_again_ids:
             raise UserError(self.env._("%s was already offered again.", self.name))
-        self.create({"job_id": job.id, "product_id": self.product_id.id, "name": self.name, "kind": self.kind, "quantity": self.quantity,
-                     "urgency": self.urgency, "offered_from_id": self.id, **({} if self.product_id else self._own_price())})
+        again = self.create({"job_id": job.id, "product_id": self.product_id.id, "name": self.name, "quantity": self.quantity,
+                             "urgency": self.urgency, **({} if self.product_id else self._own_price())})
+        again.sudo().offered_from_id = self
         return True
 
     def _own_price(self):
@@ -259,7 +279,7 @@ class GarageJobLine(models.Model):
 class AccountMoveLine(models.Model):
     _inherit = "account.move.line"
 
-    garage_line_id = fields.Many2one("garage.job.line", readonly=True, copy=False, index=True, ondelete="restrict")
+    garage_line_id = fields.Many2one("garage.job.line", readonly=True, copy=True, index=True, ondelete="restrict")
 
 
 class StockMove(models.Model):

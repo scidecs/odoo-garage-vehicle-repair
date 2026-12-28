@@ -16,7 +16,7 @@
     <template id="report_job_card">
         <t t-call="web.html_container"><t t-foreach="docs" t-as="job"><t t-call="web.external_layout">
             <div class="page" style="font-family: Arial, Helvetica, 'Liberation Sans', sans-serif;">
-                <t t-call="scidecs_garage.report_head"><t t-set="heading">Job Card</t></t>
+                <t t-set="heading">Job Card</t><t t-call="scidecs_garage.report_head"/>
                 <p><strong>What the customer says</strong><br/><span style="white-space: pre-line;" t-out="job.request"/></p>
                 <p t-if="job.belongings"><strong>Left in the vehicle: </strong><span t-out="job.belongings"/></p>
                 <table class="table table-sm" style="width: 100%;">
@@ -36,7 +36,7 @@
     <template id="report_estimate">
         <t t-call="web.html_container"><t t-foreach="docs" t-as="job"><t t-call="web.external_layout">
             <div class="page" style="font-family: Arial, Helvetica, 'Liberation Sans', sans-serif;">
-                <t t-call="scidecs_garage.report_head"><t t-set="heading">Estimate</t></t>
+                <t t-set="heading">Estimate</t><t t-call="scidecs_garage.report_head"/>
                 <table class="table table-sm" style="width: 100%;">
                     <thead><tr><th>Item</th><th class="text-end">Qty</th><th class="text-end">Price</th><th class="text-end">Total with Tax</th><th>Answer</th></tr></thead>
                     <tbody>
@@ -62,7 +62,7 @@
     <template id="report_inspection">
         <t t-call="web.html_container"><t t-foreach="docs" t-as="job"><t t-call="web.external_layout">
             <div class="page" style="font-family: Arial, Helvetica, 'Liberation Sans', sans-serif;">
-                <t t-call="scidecs_garage.report_head"><t t-set="heading">Inspection</t></t>
+                <t t-set="heading">Inspection</t><t t-call="scidecs_garage.report_head"/>
                 <table class="table table-sm" style="width: 100%;">
                     <thead><tr><th>Area</th><th>Point</th><th>Result</th><th>Finding</th></tr></thead>
                     <tbody>

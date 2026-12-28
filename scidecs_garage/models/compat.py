@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """Small shims so one code base installs on Odoo 17, 18, 19 and 20."""
 from odoo import models, release
+from odoo.exceptions import AccessError
 
 ODOO_MAJOR = int(str(release.version_info[0]).split("~")[-1].split(".")[0])
 
@@ -37,6 +38,24 @@ NEW_ICONS = {"fa-wrench": "build", "fa-pencil-square-o": "edit_square"} if ODOO_
 def use_new_icons(arch):
     for button in arch.xpath("//button[@icon]"):
         button.set("icon", NEW_ICONS.get(button.get("icon"), button.get("icon")))
+
+
+def refuse_values(records, vals, protected=()):
+    """Odoo lets anyone with write access store a value in a field that is normally worked out, such as a total.
+    Refuse those, and the ones only the app's own steps may set."""
+    for name in vals:
+        field = records._fields.get(name)
+        if field and (name in protected or field.related or (field.compute and field.readonly)):
+            raise AccessError(records.env._("%s can't be typed in. The garage app fills it in.", field._description_string(records.env)))
+
+
+def without_defaults(records, names):
+    """``default_...`` keys in the context of a call are values too: drop those for ``names`` and for worked out fields."""
+    def allowed(key):
+        field = records._fields.get(key[8:]) if key.startswith("default_") else None
+        return not field or not (key[8:] in names or field.related or (field.compute and field.readonly))
+    return records.with_context({key: value for key, value in records.env.context.items() if allowed(key)}) if any(
+        not allowed(key) for key in records.env.context) else records
 
 
 def move_uom_field(env):

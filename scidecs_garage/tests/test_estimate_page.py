@@ -65,6 +65,10 @@ class TestEstimatePage(GarageMixin, HttpCase):
         self.assertIn("type your name", self._post(name=" ", **both).text)
         self.assertIn("Yes or No for every item", self._post(name="Nadia", **{"line_%s" % pads.id: "yes"}).text)
         self.assertIn("was changed while", self._post(name="Nadia", key="old", **both).text)
+        seen = self.job._pending_key()
+        pads.write({"quantity": 0.5, "price_unit": 160})  # the same total, but not what was read
+        self.assertEqual(self.job.amount_total, 110)
+        self.assertIn("was changed while", self._post(name="Nadia", key=seen, **both).text)
         self.assertEqual(set(self.job.line_ids.mapped("decision")), {"pending"})
 
     def test_line_of_another_job(self):
@@ -84,8 +88,18 @@ class TestEstimatePage(GarageMixin, HttpCase):
         self.job.action_cancel()
         self.assertEqual(self.url_open(new).status_code, 404)
 
+    def test_link_ends_with_the_delivery(self):
+        self.job.action_approve_all()
+        self.assertIn("Thank you", self.url_open(self.url).text)
+        self.job.line_ids.write({"kind": "labour"})
+        self.job.action_start()
+        self.job.action_ready()
+        self.job.action_invoice()
+        self.job.action_deliver()
+        self.assertEqual(self.url_open(self.url).status_code, 404)
+
     def test_photos(self):
-        pixel = b"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
+        pixel = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
         findings = self.env["garage.inspection.line"].create([
             {"job_id": self.job.id, "name": "Pads", "result": "urgent", "photo": pixel}, {"job_id": self.job.id, "name": "Seat", "result": "good", "photo": pixel}])
         other = self.env["garage.inspection.line"].create({"job_id": self._job().id, "name": "Pads", "result": "urgent", "photo": pixel})

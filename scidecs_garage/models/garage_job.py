@@ -1,13 +1,18 @@
 # -*- coding: utf-8 -*-
+import hashlib
+import json
 import secrets
 
 from odoo import api, fields, models
 from odoo.exceptions import AccessError, UserError, ValidationError
 
-from .compat import check_access, use_new_icons
+from .compat import check_access, refuse_values, use_new_icons, without_defaults
 
 ADVISOR = "scidecs_garage.group_garage_advisor"
 OPEN = ("received", "estimate", "work", "ready")
+# Set by the buttons only, and set by an advisor only
+OWN_STEPS = {"name", "state", "access_token", "sent_on", "answered_on", "delivered_on", "invoice_ids", "declined_line_ids"}
+ADVISOR_FIELDS = {"vehicle_id", "partner_id", "company_id", "advisor_id", "received_on", "next_service_date", "next_service_odometer"}
 
 
 class GarageJob(models.Model):
@@ -37,6 +42,7 @@ class GarageJob(models.Model):
     received_on = fields.Datetime(default=fields.Datetime.now, required=True)
     promised_on = fields.Datetime(string="Promised for", tracking=True)
     late = fields.Boolean(compute="_compute_late")
+    can_change = fields.Boolean(compute="_compute_can_change")
     odometer = fields.Integer(help="Reading when the vehicle came in.")
     odometer_unit = fields.Selection(related="vehicle_id.odometer_unit")
     fuel_level = fields.Selection([("0", "Empty"), ("1", "1/4"), ("2", "1/2"), ("3", "3/4"), ("4", "Full")], string="Fuel")
@@ -46,6 +52,7 @@ class GarageJob(models.Model):
     internal_note = fields.Text(help="Never shown to the customer.")
 
     line_ids = fields.One2many("garage.job.line", "job_id", string="Estimate", copy=False)
+    work_line_ids = fields.One2many("garage.job.line", "job_id", string="Work", domain=[("decision", "!=", "declined")], copy=False)
     inspection_ids = fields.One2many("garage.inspection.line", "job_id", string="Inspection", copy=False)
     checklist_id = fields.Many2one("garage.checklist", string="Checklist")
     package_id = fields.Many2one("garage.package", string="Service Package", domain="['|', ('company_id', '=', False), ('company_id', '=', company_id)]")
@@ -77,6 +84,10 @@ class GarageJob(models.Model):
         for job in self:
             if job.vehicle_id and (not job.partner_id or job._origin.vehicle_id != job.vehicle_id):
                 job.partner_id = job.vehicle_id.partner_id
+
+    @api.depends_context("uid")
+    def _compute_can_change(self):
+        self.can_change = self.env.user.has_group(ADVISOR)
 
     @api.depends("promised_on", "state")
     def _compute_late(self):
@@ -130,6 +141,10 @@ class GarageJob(models.Model):
     # ------------------------------------------------------------------ records
     @api.model_create_multi
     def create(self, vals_list):
+        if not self.env.su:
+            for vals in vals_list:
+                refuse_values(self, vals, OWN_STEPS)
+            self = without_defaults(self, OWN_STEPS)
         for vals in vals_list:
             if vals.get("name", "/") == "/":
                 company = vals.get("company_id") or self.env.company.id
@@ -140,11 +155,23 @@ class GarageJob(models.Model):
         return jobs
 
     def write(self, vals):
-        if "state" in vals and not self.env.su:
-            raise AccessError(self.env._("Use the buttons on the job card to change its status."))
-        if {"vehicle_id", "partner_id"} & set(vals) and any(job.state in ("delivered", "cancelled") or job.line_ids.filtered("invoiced") for job in self):
-            raise UserError(self.env._("The vehicle and the customer can't be changed after invoicing or delivery."))
+        if not self.env.su:
+            refuse_values(self, vals, OWN_STEPS)
+            if ADVISOR_FIELDS & set(vals):
+                self._check_advisor()
+        if {"vehicle_id", "partner_id", "company_id"} & set(vals):
+            for job in self:
+                if job.state in ("delivered", "cancelled") or job.line_ids.filtered(lambda line: line.invoiced or line.fitted):
+                    raise UserError(self.env._("The vehicle and the customer can't be changed after fitting, invoicing or delivery."))
+        customers = {job.id: job.partner_id for job in self}
         result = super().write(vals)
+        for job in self:
+            approved = job.line_ids.filtered(lambda line: line.decision == "approved")
+            if approved and job.partner_id != customers[job.id]:  # somebody else pays now
+                approved.sudo().write({"decision": "pending", "decided_by": False, "decided_on": False})
+                job.message_post(body=self.env._("The customer was changed. The approved items have to be approved again."), subtype_xmlid="mail.mt_note")
+            if job.state == "delivered" and {"next_service_date", "next_service_odometer"} & set(vals):
+                job._next_service_to_vehicle()
         if "odometer" in vals:
             for job in self:
                 job._keep_odometer()
@@ -228,8 +255,9 @@ class GarageJob(models.Model):
     def _pending_key(self):
         """Changes when anything the customer is asked about changes."""
         self.ensure_one()
-        lines = self.line_ids.filtered(lambda line: line.decision == "pending")
-        return "-".join("%s:%s" % (line.id, line.currency_id.round(line.amount_total)) for line in lines.sorted("id"))
+        shown = [[line.id, line.product_id.id, line.name, line.quantity, line.urgency, line.currency_id.round(line.amount_total)]
+                 for line in self.line_ids.filtered(lambda line: line.decision == "pending").sorted("id")]
+        return hashlib.sha256(json.dumps(shown).encode()).hexdigest()
 
     def _answered(self, approved, who):
         """The answers of the customer, from the page behind the link. ``approved`` are ids of approved lines."""
@@ -275,14 +303,17 @@ class GarageJob(models.Model):
             job._check_state("work")
             if job.pending_count:
                 raise UserError(self.env._("%s items still wait for the customer's answer.", job.pending_count))
-            missing = job.line_ids.filtered(lambda line: line.decision == "approved" and line.kind == "part" and not line.fitted)
-            if missing:
-                raise UserError(self.env._("These parts are not marked as fitted: %s.", ", ".join(missing.mapped("name"))))
+            job._check_fitted()
             job._set_state("ready")
             if job.advisor_id.active and job.advisor_id != self.env.user:
                 job.sudo().activity_schedule("mail.mail_activity_data_call", user_id=job.advisor_id.id,
                                              summary=self.env._("Ready: tell the customer"))
         return True
+
+    def _check_fitted(self):
+        missing = self.line_ids.filtered(lambda line: line.decision == "approved" and line.kind == "part" and not line.fitted)
+        if missing:
+            raise UserError(self.env._("These parts are not marked as fitted: %s.", ", ".join(missing.mapped("name"))))
 
     def action_back_to_work(self):
         for job in self:
@@ -322,13 +353,19 @@ class GarageJob(models.Model):
         self._check_advisor()
         for job in self:
             job._check_state("ready")
+            if job.pending_count:
+                raise UserError(self.env._("%s items still wait for the customer's answer.", job.pending_count))
+            job._check_fitted()
             if job._lines_to_invoice():
                 raise UserError(self.env._("Make the invoice first: approved items of %s are not invoiced.", job.name))
             job._set_state("delivered", delivered_on=fields.Datetime.now())
-            values = {name: job[name] for name in ("next_service_date", "next_service_odometer") if job[name]}
-            if values:
-                job.vehicle_id.sudo().write(values)
+            job._next_service_to_vehicle()
         return True
+
+    def _next_service_to_vehicle(self):
+        values = {name: self[name] for name in ("next_service_date", "next_service_odometer") if self[name]}
+        if values:
+            self.vehicle_id.sudo().write(values)
 
     def action_cancel(self):
         self._check_advisor()
@@ -336,7 +373,7 @@ class GarageJob(models.Model):
             job._check_state(*OPEN)
             if job.line_ids.filtered("fitted"):
                 raise UserError(self.env._("Take the fitted parts out first: %s.", ", ".join(job.line_ids.filtered("fitted").mapped("name"))))
-            if job.invoice_ids.filtered(lambda move: move.state != "cancel"):
+            if job.line_ids.filtered("invoiced"):
                 raise UserError(self.env._("Cancel the invoice of %s first.", job.name))
             job._set_state("cancelled", access_token=False)
         return True
@@ -352,4 +389,5 @@ class GarageJob(models.Model):
 class AccountMove(models.Model):
     _inherit = "account.move"
 
-    garage_job_id = fields.Many2one("garage.job", string="Job Card", readonly=True, copy=False, index=True, ondelete="restrict")
+    # Copied, so that a credit note and a corrected invoice stay with the job
+    garage_job_id = fields.Many2one("garage.job", string="Job Card", readonly=True, copy=True, index=True, ondelete="restrict")

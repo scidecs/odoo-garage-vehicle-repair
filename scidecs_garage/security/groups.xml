@@ -3,7 +3,7 @@
     <record id="group_garage_technician" model="res.groups">
         <field name="name">Garage: Technician</field>
         <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
-        <field name="comment">Works on job cards: inspection, findings, hours and fitted parts. Sets no prices and sees no cost.</field>
+        <field name="comment">Works on job cards: inspection, findings, hours and fitted parts. Sets no prices and sees no cost or margin on a job.</field>
     </record>
     <record id="group_garage_advisor" model="res.groups">
         <field name="name">Garage: Advisor</field>
