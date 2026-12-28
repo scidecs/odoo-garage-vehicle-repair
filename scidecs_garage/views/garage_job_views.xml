@@ -134,6 +134,7 @@
                                     <field name="product_id" readonly="fitted or invoiced"/>
                                     <field name="name" readonly="invoiced"/>
                                     <field name="can_price" column_invisible="1"/>
+                                    <field name="fitted" column_invisible="1"/>
                                     <field name="kind" optional="hide" readonly="fitted or invoiced or not can_price"/>
                                     <field name="urgency" optional="show" widget="badge" decoration-danger="urgency == 'urgent'" decoration-warning="urgency == 'soon'"/>
                                     <field name="quantity" string="Qty" readonly="fitted or invoiced"/>
