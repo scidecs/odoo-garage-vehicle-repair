@@ -41,7 +41,7 @@
                     <thead><tr><th>Item</th><th class="text-end">Qty</th><th class="text-end">Price</th><th class="text-end">Total with Tax</th><th>Answer</th></tr></thead>
                     <tbody>
                         <tr t-foreach="job.line_ids" t-as="line">
-                            <td><span t-out="line.name"/><t t-if="line.urgency != 'normal'"> (<span t-field="line.urgency"/>)</t></td>
+                            <td><span t-out="line.name"/><t t-if="line.urgency != 'normal'">&#160;(<span t-field="line.urgency"/>)</t></td>
                             <td class="text-end" t-out="'%g' % line.quantity"/>
                             <td class="text-end"><span t-out="line.price_unit" t-options="{'widget': 'monetary', 'display_currency': job.currency_id}"/><t t-if="line.discount"> - <span t-out="'%g' % line.discount"/>%</t></td>
                             <td class="text-end"><span t-field="line.amount_total"/></td>
