@@ -1,0 +1,195 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="sequence_garage_job" model="ir.sequence">
+        <field name="name">Garage: job cards</field>
+        <field name="code">garage.job</field>
+        <field name="prefix">JC/%(year)s/</field>
+        <field name="padding">4</field>
+        <field name="company_id" eval="False"/>
+    </record>
+    <record id="cron_garage_remind" model="ir.cron">
+        <field name="name">Garage: services that are due</field>
+        <field name="model_id" ref="model_garage_vehicle"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_remind()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">days</field><field name="numbercall">-1</field>
+        <field name="active" eval="True"/>
+    </record>
+    <record id="checklist_1" model="garage.checklist">
+        <field name="name">General Inspection</field>
+        <field name="sequence">10</field>
+    </record>
+    <record id="checklist_1_point_1" model="garage.checklist.point">
+        <field name="checklist_id" ref="checklist_1"/>
+        <field name="sequence">1</field>
+        <field name="area">Brakes</field>
+        <field name="name">Front brake pads</field>
+    </record>
+    <record id="checklist_1_point_2" model="garage.checklist.point">
+        <field name="checklist_id" ref="checklist_1"/>
+        <field name="sequence">2</field>
+        <field name="area">Brakes</field>
+        <field name="name">Rear brake pads or shoes</field>
+    </record>
+    <record id="checklist_1_point_3" model="garage.checklist.point">
+        <field name="checklist_id" ref="checklist_1"/>
+        <field name="sequence">3</field>
+        <field name="area">Brakes</field>
+        <field name="name">Brake discs and drums</field>
+    </record>
+    <record id="checklist_1_point_4" model="garage.checklist.point">
+        <field name="checklist_id" ref="checklist_1"/>
+        <field name="sequence">4</field>
+        <field name="area">Brakes</field>
+        <field name="name">Brake fluid</field>
+    </record>
+    <record id="checklist_1_point_5" model="garage.checklist.point">
+        <field name="checklist_id" ref="checklist_1"/>
+        <field name="sequence">5</field>
+        <field name="area">Tyres</field>
+        <field name="name">Tyre tread, front</field>
+    </record>
+    <record id="checklist_1_point_6" model="garage.checklist.point">
+        <field name="checklist_id" ref="checklist_1"/>
+        <field name="sequence">6</field>
+        <field name="area">Tyres</field>
+        <field name="name">Tyre tread, rear</field>
+    </record>
+    <record id="checklist_1_point_7" model="garage.checklist.point">
+        <field name="checklist_id" ref="checklist_1"/>
+        <field name="sequence">7</field>
+        <field name="area">Tyres</field>
+        <field name="name">Tyre pressure and spare wheel</field>
+    </record>
+    <record id="checklist_1_point_8" model="garage.checklist.point">
+        <field name="checklist_id" ref="checklist_1"/>
+        <field name="sequence">8</field>
+        <field name="area">Engine</field>
+        <field name="name">Engine oil level and leaks</field>
+    </record>
+    <record id="checklist_1_point_9" model="garage.checklist.point">
+        <field name="checklist_id" ref="checklist_1"/>
+        <field name="sequence">9</field>
+        <field name="area">Engine</field>
+        <field name="name">Coolant level and hoses</field>
+    </record>
+    <record id="checklist_1_point_10" model="garage.checklist.point">
+        <field name="checklist_id" ref="checklist_1"/>
+        <field name="sequence">10</field>
+        <field name="area">Engine</field>
+        <field name="name">Drive belts</field>
+    </record>
+    <record id="checklist_1_point_11" model="garage.checklist.point">
+        <field name="checklist_id" ref="checklist_1"/>
+        <field name="sequence">11</field>
+        <field name="area">Engine</field>
+        <field name="name">Air filter</field>
+    </record>
+    <record id="checklist_1_point_12" model="garage.checklist.point">
+        <field name="checklist_id" ref="checklist_1"/>
+        <field name="sequence">12</field>
+        <field name="area">Electrics</field>
+        <field name="name">Battery and charging</field>
+    </record>
+    <record id="checklist_1_point_13" model="garage.checklist.point">
+        <field name="checklist_id" ref="checklist_1"/>
+        <field name="sequence">13</field>
+        <field name="area">Electrics</field>
+        <field name="name">Lights and indicators</field>
+    </record>
+    <record id="checklist_1_point_14" model="garage.checklist.point">
+        <field name="checklist_id" ref="checklist_1"/>
+        <field name="sequence">14</field>
+        <field name="area">Electrics</field>
+        <field name="name">Horn and wipers</field>
+    </record>
+    <record id="checklist_1_point_15" model="garage.checklist.point">
+        <field name="checklist_id" ref="checklist_1"/>
+        <field name="sequence">15</field>
+        <field name="area">Suspension</field>
+        <field name="name">Shock absorbers</field>
+    </record>
+    <record id="checklist_1_point_16" model="garage.checklist.point">
+        <field name="checklist_id" ref="checklist_1"/>
+        <field name="sequence">16</field>
+        <field name="area">Suspension</field>
+        <field name="name">Steering and ball joints</field>
+    </record>
+    <record id="checklist_1_point_17" model="garage.checklist.point">
+        <field name="checklist_id" ref="checklist_1"/>
+        <field name="sequence">17</field>
+        <field name="area">Body</field>
+        <field name="name">Exhaust</field>
+    </record>
+    <record id="checklist_1_point_18" model="garage.checklist.point">
+        <field name="checklist_id" ref="checklist_1"/>
+        <field name="sequence">18</field>
+        <field name="area">Body</field>
+        <field name="name">Windscreen and mirrors</field>
+    </record>
+    <record id="checklist_2" model="garage.checklist">
+        <field name="name">Two-wheeler Inspection</field>
+        <field name="sequence">20</field>
+    </record>
+    <record id="checklist_2_point_1" model="garage.checklist.point">
+        <field name="checklist_id" ref="checklist_2"/>
+        <field name="sequence">1</field>
+        <field name="area">Brakes</field>
+        <field name="name">Front brake</field>
+    </record>
+    <record id="checklist_2_point_2" model="garage.checklist.point">
+        <field name="checklist_id" ref="checklist_2"/>
+        <field name="sequence">2</field>
+        <field name="area">Brakes</field>
+        <field name="name">Rear brake</field>
+    </record>
+    <record id="checklist_2_point_3" model="garage.checklist.point">
+        <field name="checklist_id" ref="checklist_2"/>
+        <field name="sequence">3</field>
+        <field name="area">Tyres</field>
+        <field name="name">Tyres and pressure</field>
+    </record>
+    <record id="checklist_2_point_4" model="garage.checklist.point">
+        <field name="checklist_id" ref="checklist_2"/>
+        <field name="sequence">4</field>
+        <field name="area">Engine</field>
+        <field name="name">Engine oil</field>
+    </record>
+    <record id="checklist_2_point_5" model="garage.checklist.point">
+        <field name="checklist_id" ref="checklist_2"/>
+        <field name="sequence">5</field>
+        <field name="area">Engine</field>
+        <field name="name">Spark plug and air filter</field>
+    </record>
+    <record id="checklist_2_point_6" model="garage.checklist.point">
+        <field name="checklist_id" ref="checklist_2"/>
+        <field name="sequence">6</field>
+        <field name="area">Drive</field>
+        <field name="name">Chain or belt</field>
+    </record>
+    <record id="checklist_2_point_7" model="garage.checklist.point">
+        <field name="checklist_id" ref="checklist_2"/>
+        <field name="sequence">7</field>
+        <field name="area">Drive</field>
+        <field name="name">Clutch and gears</field>
+    </record>
+    <record id="checklist_2_point_8" model="garage.checklist.point">
+        <field name="checklist_id" ref="checklist_2"/>
+        <field name="sequence">8</field>
+        <field name="area">Electrics</field>
+        <field name="name">Battery</field>
+    </record>
+    <record id="checklist_2_point_9" model="garage.checklist.point">
+        <field name="checklist_id" ref="checklist_2"/>
+        <field name="sequence">9</field>
+        <field name="area">Electrics</field>
+        <field name="name">Lights, indicators and horn</field>
+    </record>
+    <record id="checklist_2_point_10" model="garage.checklist.point">
+        <field name="checklist_id" ref="checklist_2"/>
+        <field name="sequence">10</field>
+        <field name="area">Suspension</field>
+        <field name="name">Fork and rear shock absorbers</field>
+    </record>
+</odoo>
