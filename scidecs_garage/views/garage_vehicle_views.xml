@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_garage_vehicle_list" model="ir.ui.view">
+        <field name="name">garage.vehicle.list</field>
+        <field name="model">garage.vehicle</field>
+        <field name="arch" type="xml">
+            <list string="Vehicles">
+                <field name="plate"/>
+                <field name="make_id"/>
+                <field name="model_id"/>
+                <field name="year" optional="hide"/>
+                <field name="partner_id"/>
+                <field name="phone" widget="phone"/>
+                <field name="odometer"/>
+                <field name="next_service_date"/>
+                <field name="job_count"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_garage_vehicle_form" model="ir.ui.view">
+        <field name="name">garage.vehicle.form</field>
+        <field name="model">garage.vehicle</field>
+        <field name="arch" type="xml">
+            <form string="Vehicle">
+                <header>
+                    <button name="action_new_job" type="object" string="New Job Card" class="btn-primary" groups="scidecs_garage.group_garage_advisor"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_jobs" type="object" class="oe_stat_button" icon="fa-wrench">
+                            <field name="job_count" widget="statinfo" string="Jobs"/>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <field name="active" invisible="1"/>
+                    <field name="company_id" invisible="1"/>
+                    <field name="image_128" widget="image" class="oe_avatar"/>
+                    <div class="oe_title">
+                        <label for="plate"/>
+                        <h1><field name="plate" placeholder="MH 12 AB 1234"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="partner_id"/>
+                            <field name="phone" widget="phone"/>
+                            <field name="make_id"/>
+                            <field name="model_id" context="{'default_make_id': make_id}"/>
+                            <field name="year"/>
+                            <field name="vin"/>
+                        </group>
+                        <group>
+                            <label for="odometer"/>
+                            <div class="o_row"><field name="odometer" class="oe_inline"/> <field name="odometer_unit" class="oe_inline"/></div>
+                            <field name="fuel"/>
+                            <field name="color"/>
+                            <field name="next_service_date"/>
+                            <field name="next_service_odometer"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="History" name="history">
+                            <field name="job_ids" readonly="1">
+                                <list>
+                                    <field name="received_on" widget="datetime" options="{'show_time': false}"/>
+                                    <field name="name"/>
+                                    <field name="request"/>
+                                    <field name="odometer"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                    <field name="amount_total" widget="monetary"/>
+                                    <field name="state" widget="badge"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Declined Earlier" name="declined" invisible="not declined_line_ids">
+                            <field name="declined_line_ids" readonly="1">
+                                <list>
+                                    <field name="job_id"/>
+                                    <field name="name"/>
+                                    <field name="urgency" widget="badge" decoration-danger="urgency == 'urgent'" decoration-warning="urgency == 'soon'"/>
+                                    <field name="decided_on" widget="datetime" options="{'show_time': false}"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Notes" name="notes"><field name="note" placeholder="Key code, tyre size, special oil"/></page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_garage_vehicle_search" model="ir.ui.view">
+        <field name="name">garage.vehicle.search</field>
+        <field name="model">garage.vehicle</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="plate" filter_domain="['|', ('plate', 'ilike', self), ('plate_key', 'ilike', self)]"/>
+                <field name="partner_id"/>
+                <field name="vin"/>
+                <field name="make_id"/>
+                <filter name="due" string="Service Due" domain="[('next_service_date', '&lt;=', context_today().strftime('%Y-%m-%d'))]"/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+                <filter name="by_make" string="Make" context="{'group_by': 'make_id'}"/>
+                <filter name="by_owner" string="Owner" context="{'group_by': 'partner_id'}"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_garage_vehicle" model="ir.actions.act_window">
+        <field name="name">Vehicles</field>
+        <field name="res_model">garage.vehicle</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No vehicles yet</p>
+            <p>They are added by themselves when you create the first job card.</p>
+        </field>
+    </record>
+</odoo>

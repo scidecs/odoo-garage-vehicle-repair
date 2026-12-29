@@ -1,0 +1,32 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_garage_usage_settings,garage.usage.settings,model_garage_usage_settings,base.group_system,1,1,1,1
+access_garage_make_technician,garage.make technician,model_garage_make,scidecs_garage.group_garage_technician,1,0,0,0
+access_garage_make_advisor,garage.make advisor,model_garage_make,scidecs_garage.group_garage_advisor,1,1,1,0
+access_garage_make_manager,garage.make manager,model_garage_make,scidecs_garage.group_garage_manager,1,1,1,1
+access_garage_model_technician,garage.model technician,model_garage_model,scidecs_garage.group_garage_technician,1,0,0,0
+access_garage_model_advisor,garage.model advisor,model_garage_model,scidecs_garage.group_garage_advisor,1,1,1,0
+access_garage_model_manager,garage.model manager,model_garage_model,scidecs_garage.group_garage_manager,1,1,1,1
+access_garage_vehicle_technician,garage.vehicle technician,model_garage_vehicle,scidecs_garage.group_garage_technician,1,0,0,0
+access_garage_vehicle_advisor,garage.vehicle advisor,model_garage_vehicle,scidecs_garage.group_garage_advisor,1,1,1,0
+access_garage_vehicle_manager,garage.vehicle manager,model_garage_vehicle,scidecs_garage.group_garage_manager,1,1,1,1
+access_garage_job_technician,garage.job technician,model_garage_job,scidecs_garage.group_garage_technician,1,1,0,0
+access_garage_job_advisor,garage.job advisor,model_garage_job,scidecs_garage.group_garage_advisor,1,1,1,0
+access_garage_job_manager,garage.job manager,model_garage_job,scidecs_garage.group_garage_manager,1,1,1,1
+access_garage_job_line_technician,garage.job.line technician,model_garage_job_line,scidecs_garage.group_garage_technician,1,1,1,0
+access_garage_job_line_advisor,garage.job.line advisor,model_garage_job_line,scidecs_garage.group_garage_advisor,1,1,1,1
+access_garage_inspection_line_technician,garage.inspection.line technician,model_garage_inspection_line,scidecs_garage.group_garage_technician,1,1,1,1
+access_garage_inspection_line_advisor,garage.inspection.line advisor,model_garage_inspection_line,scidecs_garage.group_garage_advisor,1,1,1,1
+access_garage_package_technician,garage.package technician,model_garage_package,scidecs_garage.group_garage_technician,1,0,0,0
+access_garage_package_manager,garage.package manager,model_garage_package,scidecs_garage.group_garage_manager,1,1,1,1
+access_garage_package_line_technician,garage.package.line technician,model_garage_package_line,scidecs_garage.group_garage_technician,1,0,0,0
+access_garage_package_line_manager,garage.package.line manager,model_garage_package_line,scidecs_garage.group_garage_manager,1,1,1,1
+access_garage_checklist_technician,garage.checklist technician,model_garage_checklist,scidecs_garage.group_garage_technician,1,0,0,0
+access_garage_checklist_manager,garage.checklist manager,model_garage_checklist,scidecs_garage.group_garage_manager,1,1,1,1
+access_garage_checklist_point_technician,garage.checklist.point technician,model_garage_checklist_point,scidecs_garage.group_garage_technician,1,0,0,0
+access_garage_checklist_point_manager,garage.checklist.point manager,model_garage_checklist_point,scidecs_garage.group_garage_manager,1,1,1,1
+access_garage_intake_advisor,garage.intake advisor,model_garage_intake,scidecs_garage.group_garage_advisor,1,1,1,0
+access_garage_send_advisor,garage.send advisor,model_garage_send,scidecs_garage.group_garage_advisor,1,1,1,0
+access_garage_product_product_technician,product.product technician,product.model_product_product,scidecs_garage.group_garage_technician,1,0,0,0
+access_garage_product_template_technician,product.template technician,product.model_product_template,scidecs_garage.group_garage_technician,1,0,0,0
+access_garage_uom_uom_technician,uom.uom technician,uom.model_uom_uom,scidecs_garage.group_garage_technician,1,0,0,0
+access_garage_account_tax_technician,account.tax technician,account.model_account_tax,scidecs_garage.group_garage_technician,1,0,0,0
