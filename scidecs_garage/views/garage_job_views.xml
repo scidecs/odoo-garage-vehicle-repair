@@ -1,0 +1,361 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_garage_job_kanban" model="ir.ui.view">
+        <field name="name">garage.job.kanban</field>
+        <field name="model">garage.job</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="state" create="0" records_draggable="0" group_create="0" group_edit="0" group_delete="0">
+                <field name="late"/>
+                <field name="currency_id"/>
+                <field name="pending_count"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="d-flex justify-content-between">
+                            <field name="plate" class="fw-bold fs-5"/>
+                            <field name="priority" widget="priority"/>
+                        </div>
+                        <field name="vehicle_name" class="text-muted"/>
+                        <field name="partner_id"/>
+                        <field name="request" class="text-truncate"/>
+                        <div class="d-flex justify-content-between align-items-center mt-2">
+                            <field name="promised_on" widget="datetime" decoration-danger="late"/>
+                            <field name="technician_id" widget="many2one_avatar_user"/>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center mt-1">
+                            <span class="badge text-bg-warning" invisible="not pending_count"><field name="pending_count"/> waiting</span>
+                            <field name="amount_total" widget="monetary" class="ms-auto fw-bold"/>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="view_garage_job_list" model="ir.ui.view">
+        <field name="name">garage.job.list</field>
+        <field name="model">garage.job</field>
+        <field name="arch" type="xml">
+            <list string="Job Cards" create="0" decoration-danger="late">
+                <field name="late" column_invisible="1"/>
+                <field name="name"/>
+                <field name="plate"/>
+                <field name="partner_id"/>
+                <field name="request" optional="show"/>
+                <field name="received_on" widget="datetime" options="{'show_time': false}"/>
+                <field name="promised_on"/>
+                <field name="technician_id" widget="many2one_avatar_user" optional="show"/>
+                <field name="advisor_id" widget="many2one_avatar_user" optional="hide"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="amount_total" widget="monetary" sum="Total"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+                <field name="state" widget="badge" decoration-info="state == 'received'" decoration-warning="state == 'estimate'"
+                       decoration-primary="state == 'work'" decoration-success="state in ('ready', 'delivered')"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_garage_job_form" model="ir.ui.view">
+        <field name="name">garage.job.form</field>
+        <field name="model">garage.job</field>
+        <field name="arch" type="xml">
+            <form string="Job Card" create="0">
+                <header>
+                    <button name="action_send_estimate" type="object" string="Send Estimate" class="btn-primary"
+                            invisible="not pending_count or state in ('delivered', 'cancelled')" groups="scidecs_garage.group_garage_advisor"/>
+                    <button name="action_approve_all" type="object" string="Customer Said Yes" confirm="Did the customer approve all open items?"
+                            invisible="not pending_count or state in ('delivered', 'cancelled')" groups="scidecs_garage.group_garage_advisor"/>
+                    <button name="action_start" type="object" string="Start Work" class="btn-primary" invisible="state not in ('received', 'estimate') or not amount_approved"/>
+                    <button name="action_ready" type="object" string="Ready" class="btn-primary" invisible="state != 'work' or pending_count"/>
+                    <button name="action_invoice" type="object" string="Create Invoice" class="btn-primary" invisible="not to_invoice or state == 'work'"
+                            groups="scidecs_garage.group_garage_advisor"/>
+                    <button name="action_deliver" type="object" string="Deliver" class="btn-primary" invisible="state != 'ready' or to_invoice"
+                            groups="scidecs_garage.group_garage_advisor"/>
+                    <button name="action_back_to_work" type="object" string="Back to Work" invisible="state != 'ready'"/>
+                    <button name="action_new_link" type="object" string="New Link" confirm="The link you sent earlier will stop working."
+                            invisible="not sent_on or state in ('delivered', 'cancelled')" groups="scidecs_garage.group_garage_advisor"/>
+                    <button name="action_cancel" type="object" string="Cancel Job" confirm="Cancel this job?"
+                            invisible="state in ('delivered', 'cancelled')" groups="scidecs_garage.group_garage_advisor"/>
+                    <button name="action_reopen" type="object" string="Open Again" invisible="state != 'cancelled'" groups="scidecs_garage.group_garage_advisor"/>
+                    <field name="state" widget="statusbar" statusbar_visible="received,estimate,work,ready,delivered"/>
+                </header>
+                <div class="alert alert-info mb-0" role="status" invisible="not declined_line_ids or state in ('delivered', 'cancelled')">
+                    Items were declined at an earlier visit. See the tab Declined Earlier.
+                </div>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_open_invoices" type="object" class="oe_stat_button" icon="fa-pencil-square-o" invisible="not invoice_count"
+                                groups="scidecs_garage.group_garage_advisor">
+                            <field name="invoice_count" widget="statinfo" string="Invoices"/>
+                        </button>
+                    </div>
+                    <field name="pending_count" invisible="1"/>
+                    <field name="company_id" invisible="1"/>
+                    <field name="currency_id" invisible="1"/>
+                    <field name="to_invoice" invisible="1" groups="scidecs_garage.group_garage_advisor"/>
+                    <field name="late" invisible="1"/>
+                    <div class="oe_title mw-100">
+                        <span class="text-muted"><field name="name"/></span>
+                        <h1 class="d-flex"><field name="priority" widget="priority" class="me-2"/><field name="vehicle_id" class="flex-grow-1" options="{'no_create': True}" readonly="state in ('delivered', 'cancelled') or not can_change"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="can_change" invisible="1"/>
+                            <field name="partner_id" readonly="state in ('delivered', 'cancelled') or not can_change"/>
+                            <field name="phone" widget="phone"/>
+                            <label for="odometer"/>
+                            <div class="o_row"><field name="odometer" class="oe_inline"/> <field name="odometer_unit" class="oe_inline"/></div>
+                            <field name="fuel_level"/>
+                            <field name="belongings"/>
+                        </group>
+                        <group>
+                            <field name="received_on" readonly="not can_change"/>
+                            <field name="promised_on" decoration-danger="late"/>
+                            <field name="advisor_id" widget="many2one_avatar_user" options="{'no_create': True}" readonly="not can_change"/>
+                            <field name="technician_id" widget="many2one_avatar_user" options="{'no_create': True}"/>
+                            <field name="sent_on" invisible="not sent_on"/>
+                            <field name="answered_on" invisible="not answered_on"/>
+                        </group>
+                    </group>
+                    <group><field name="request"/></group>
+                    <notebook>
+                        <page string="Estimate" name="estimate">
+                            <div class="d-flex align-items-center gap-2 mb-2" invisible="state not in ('received', 'estimate', 'work')">
+                                <field name="package_id" class="w-auto" placeholder="Service package" options="{'no_create': True, 'no_open': True}"/>
+                                <button name="action_add_package" type="object" string="Add Package" class="btn-secondary" invisible="not package_id"/>
+                            </div>
+                            <field name="line_ids" context="{'default_job_id': id}" readonly="state in ('delivered', 'cancelled')">
+                                <list editable="bottom" decoration-muted="decision == 'declined'">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="company_id" column_invisible="1"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                    <field name="job_state" column_invisible="1"/>
+                                    <field name="stocked" column_invisible="1"/>
+                                    <field name="invoiced" column_invisible="1"/>
+                                    <field name="product_id" readonly="fitted or invoiced"/>
+                                    <field name="name" readonly="invoiced"/>
+                                    <field name="can_price" column_invisible="1"/>
+                                    <field name="fitted" column_invisible="1"/>
+                                    <field name="kind" optional="hide" readonly="fitted or invoiced or not can_price"/>
+                                    <field name="urgency" optional="show" widget="badge" decoration-danger="urgency == 'urgent'" decoration-warning="urgency == 'soon'"/>
+                                    <field name="quantity" string="Qty" readonly="fitted or invoiced"/>
+                                    <field name="available" optional="show" invisible="not stocked" decoration-danger="available &lt; quantity and not fitted"/>
+                                    <field name="price_unit" readonly="invoiced or not can_price"/>
+                                    <field name="discount" optional="hide" readonly="invoiced or not can_price"/>
+                                    <field name="tax_ids" widget="many2many_tags" optional="show" readonly="invoiced or not can_price"/>
+                                    <field name="amount_total" widget="monetary"/>
+                                    <field name="cost" optional="hide" widget="monetary" groups="scidecs_garage.group_garage_manager"/>
+                                    <field name="margin" optional="hide" widget="monetary" groups="scidecs_garage.group_garage_manager"/>
+                                    <field name="decision" widget="badge" decoration-warning="decision == 'pending'" decoration-success="decision == 'approved'"
+                                           readonly="fitted or invoiced or not can_price"/>
+                                </list>
+                                <kanban>
+                                    <field name="currency_id"/>
+                                    <templates>
+                                        <t t-name="card">
+                                            <field name="name" class="fw-bold"/>
+                                            <div class="d-flex justify-content-between">
+                                                <span><field name="quantity"/> x <field name="price_unit"/></span>
+                                                <field name="amount_total" widget="monetary"/>
+                                            </div>
+                                            <field name="decision" widget="badge" decoration-warning="decision == 'pending'" decoration-success="decision == 'approved'"/>
+                                        </t>
+                                    </templates>
+                                </kanban>
+                            </field>
+                            <group class="oe_subtotal_footer">
+                                <field name="amount_untaxed" widget="monetary"/>
+                                <field name="amount_tax" widget="monetary"/>
+                                <field name="amount_total" widget="monetary" class="oe_subtotal_footer_separator"/>
+                                <field name="amount_approved" widget="monetary"/>
+                            </group>
+                        </page>
+                        <page string="Inspection" name="inspection">
+                            <div class="d-flex align-items-center gap-2 mb-2" invisible="state not in ('received', 'estimate', 'work')">
+                                <field name="checklist_id" class="w-auto" placeholder="Checklist" options="{'no_create': True, 'no_open': True}"/>
+                                <button name="action_start_inspection" type="object" string="Add Points" class="btn-secondary" invisible="not checklist_id"/>
+                                <button name="action_all_good" type="object" string="The Rest Is Good" class="btn-secondary" invisible="not inspection_ids"/>
+                            </div>
+                            <field name="inspection_ids" readonly="state in ('delivered', 'cancelled')">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="area"/>
+                                    <field name="name"/>
+                                    <field name="result" widget="badge" decoration-success="result == 'good'" decoration-warning="result == 'soon'"
+                                           decoration-danger="result == 'urgent'"/>
+                                    <field name="note"/>
+                                    <field name="product_id" optional="hide"/>
+                                    <field name="photo" widget="image" options="{'size': [60, 60]}" optional="show"/>
+                                    <field name="line_id" column_invisible="1"/>
+                                    <button name="action_offer" type="object" string="Add to Estimate" invisible="line_id or result not in ('soon', 'urgent')"/>
+                                </list>
+                                <kanban>
+                                    <field name="line_id"/>
+                                    <templates>
+                                        <t t-name="card">
+                                            <div class="d-flex justify-content-between">
+                                                <field name="name" class="fw-bold"/>
+                                                <field name="result" widget="badge" decoration-success="result == 'good'" decoration-warning="result == 'soon'"
+                                                       decoration-danger="result == 'urgent'"/>
+                                            </div>
+                                            <field name="note"/>
+                                        </t>
+                                    </templates>
+                                </kanban>
+                            </field>
+                        </page>
+                        <page string="Work" name="work" invisible="state == 'received' and not amount_approved">
+                            <field name="work_line_ids" readonly="state != 'work'">
+                                <list editable="bottom" create="0" delete="0" decoration-muted="decision != 'approved'">
+                                    <field name="name" readonly="1"/>
+                                    <field name="kind" readonly="1"/>
+                                    <field name="quantity" string="Qty" readonly="1"/>
+                                    <field name="decision" widget="badge" readonly="1" decoration-warning="decision == 'pending'" decoration-success="decision == 'approved'"/>
+                                    <field name="technician_id" options="{'no_create': True}"/>
+                                    <field name="hours" widget="float_time" sum="Hours"/>
+                                    <field name="fitted" invisible="kind != 'part'"/>
+                                    <field name="job_state" column_invisible="1"/>
+                                    <field name="invoiced" column_invisible="1"/>
+                                    <button name="action_fit" type="object" string="Fitted" class="btn-link"
+                                            invisible="kind != 'part' or fitted or decision != 'approved' or job_state != 'work'"/>
+                                    <button name="action_take_out" type="object" string="Take Out" class="btn-link" invisible="not fitted or invoiced or job_state != 'work'"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Declined Earlier" name="declined" invisible="not declined_line_ids">
+                            <field name="declined_line_ids" readonly="1">
+                                <list>
+                                    <field name="job_id"/>
+                                    <field name="name"/>
+                                    <field name="urgency" widget="badge" decoration-danger="urgency == 'urgent'" decoration-warning="urgency == 'soon'"/>
+                                    <field name="decided_on" widget="datetime" options="{'show_time': false}"/>
+                                    <button name="action_offer_again" type="object" string="Offer Again" context="{'garage_job_id': parent.id}"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Delivery and Photos" name="delivery">
+                            <group>
+                                <group string="Next service">
+                                    <field name="next_service_date" readonly="not can_change"/>
+                                    <field name="next_service_odometer" readonly="not can_change"/>
+                                    <field name="delivered_on" invisible="not delivered_on"/>
+                                </group>
+                                <group string="Photos and notes">
+                                    <field name="photo_ids" widget="many2many_binary"/>
+                                    <field name="internal_note"/>
+                                </group>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_garage_job_search" model="ir.ui.view">
+        <field name="name">garage.job.search</field>
+        <field name="model">garage.job</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="plate"/>
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="request"/>
+                <filter name="open" string="In the Garage" domain="[('state', 'not in', ('delivered', 'cancelled'))]"/>
+                <filter name="mine" string="My Jobs" domain="['|', ('technician_id', '=', uid), ('advisor_id', '=', uid)]"/>
+                <filter name="waiting" string="Items Waiting" domain="[('pending_count', '>', 0), ('state', 'not in', ('delivered', 'cancelled'))]"/>
+                <filter name="late" string="Late" domain="[('promised_on', '&lt;', context_today().strftime('%Y-%m-%d')), ('state', 'in', ('received', 'estimate', 'work'))]"/>
+                <separator/>
+                <filter name="received" string="Received" date="received_on"/>
+                <filter name="by_state" string="Status" context="{'group_by': 'state'}"/>
+                <filter name="by_technician" string="Technician" context="{'group_by': 'technician_id'}"/>
+                <filter name="by_month" string="Month" context="{'group_by': 'received_on:month'}"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_garage_job_calendar" model="ir.ui.view">
+        <field name="name">garage.job.calendar</field>
+        <field name="model">garage.job</field>
+        <field name="arch" type="xml">
+            <calendar string="Promised" date_start="promised_on" color="technician_id" mode="week" quick_create="0" create="0">
+                <field name="plate"/>
+                <field name="partner_id"/>
+                <field name="state"/>
+            </calendar>
+        </field>
+    </record>
+
+    <record id="action_garage_board" model="ir.actions.act_window">
+        <field name="name">Board</field>
+        <field name="res_model">garage.job</field>
+        <field name="view_mode">kanban,list,calendar,form</field>
+        <field name="context">{'search_default_open': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No vehicle in the garage</p>
+            <p>Press New Job Card in the menu, type the number plate and what the customer says.</p>
+        </field>
+    </record>
+
+    <record id="action_garage_job" model="ir.actions.act_window">
+        <field name="name">Job Cards</field>
+        <field name="res_model">garage.job</field>
+        <field name="view_mode">list,kanban,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No job cards yet</p>
+            <p>Press New Job Card in the menu.</p>
+        </field>
+    </record>
+
+    <record id="view_garage_line_pivot" model="ir.ui.view">
+        <field name="name">garage.job.line.pivot</field>
+        <field name="model">garage.job.line</field>
+        <field name="arch" type="xml">
+            <pivot string="Work and Sales">
+                <field name="technician_id" type="row"/>
+                <field name="kind" type="col"/>
+                <field name="amount_untaxed" type="measure"/>
+                <field name="hours" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_garage_line_graph" model="ir.ui.view">
+        <field name="name">garage.job.line.graph</field>
+        <field name="model">garage.job.line</field>
+        <field name="arch" type="xml">
+            <graph string="Work and Sales" type="bar">
+                <field name="make_id"/>
+                <field name="kind"/>
+                <field name="amount_untaxed" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="view_garage_line_search" model="ir.ui.view">
+        <field name="name">garage.job.line.search</field>
+        <field name="model">garage.job.line</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="vehicle_id"/>
+                <filter name="approved" string="Approved" domain="[('decision', '=', 'approved')]"/>
+                <filter name="declined" string="Declined" domain="[('decision', '=', 'declined')]"/>
+                <filter name="by_make" string="Make" context="{'group_by': 'make_id'}"/>
+                <filter name="by_technician" string="Technician" context="{'group_by': 'technician_id'}"/>
+                <filter name="by_month" string="Month" context="{'group_by': 'create_date:month'}"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_garage_report" model="ir.actions.act_window">
+        <field name="name">Work and Sales</field>
+        <field name="res_model">garage.job.line</field>
+        <field name="view_mode">pivot,graph</field>
+        <field name="context">{'search_default_approved': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No approved items yet</p>
+            <p>Sales, hours, cost and margin by technician, make and month.</p>
+        </field>
+    </record>
+</odoo>
