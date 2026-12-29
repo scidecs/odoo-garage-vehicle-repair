@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="report_head">
+        <h2 style="font-family: inherit;"><t t-out="heading"/> <span t-out="job.name"/></h2>
+        <table class="table table-sm table-borderless" style="width: 100%;">
+            <tr>
+                <td style="width: 50%;"><strong t-out="job.plate"/><br/><span t-if="job.vehicle_name" t-out="job.vehicle_name"/><br/>
+                    <t t-if="job.vehicle_id.vin">VIN <span t-out="job.vehicle_id.vin"/><br/></t>
+                    <t t-if="job.odometer"><span t-out="job.odometer"/> <span t-field="job.odometer_unit"/></t><t t-if="job.fuel_level">, fuel <span t-field="job.fuel_level"/></t></td>
+                <td><strong t-out="job.partner_id.display_name"/><br/><span t-if="job.phone" t-out="job.phone"/><br/>
+                    Received <span t-field="job.received_on"/><t t-if="job.promised_on"><br/>Promised for <span t-field="job.promised_on"/></t></td>
+            </tr>
+        </table>
+    </template>
+
+    <template id="report_job_card">
+        <t t-call="web.html_container"><t t-foreach="docs" t-as="job"><t t-call="web.external_layout">
+            <div class="page" style="font-family: Arial, Helvetica, 'Liberation Sans', sans-serif;">
+                <t t-set="heading">Job Card</t><t t-call="scidecs_garage.report_head"/>
+                <p><strong>What the customer says</strong><br/><span style="white-space: pre-line;" t-out="job.request"/></p>
+                <p t-if="job.belongings"><strong>Left in the vehicle: </strong><span t-out="job.belongings"/></p>
+                <table class="table table-sm" style="width: 100%;">
+                    <thead><tr><th>Work</th><th>Qty</th><th>Technician</th><th>Hours</th><th>Done</th></tr></thead>
+                    <tbody>
+                        <tr t-foreach="job.line_ids.filtered(lambda l: l.decision == 'approved')" t-as="line">
+                            <td t-out="line.name"/><td t-out="'%g' % line.quantity"/><td t-out="line.technician_id.name or ''"/><td style="width: 80px; border-bottom: 1px solid #999999;"/><td style="width: 60px; border-bottom: 1px solid #999999;"/>
+                        </tr>
+                    </tbody>
+                </table>
+                <p t-if="not job.line_ids.filtered(lambda l: l.decision == 'approved')">No item is approved yet.</p>
+                <div style="margin-top: 60px;"><div style="width: 45%; display: inline-block; border-top: 1px solid #333333;">Customer</div><div style="width: 8%; display: inline-block;"/><div style="width: 45%; display: inline-block; border-top: 1px solid #333333;">Workshop</div></div>
+            </div>
+        </t></t></t>
+    </template>
+
+    <template id="report_estimate">
+        <t t-call="web.html_container"><t t-foreach="docs" t-as="job"><t t-call="web.external_layout">
+            <div class="page" style="font-family: Arial, Helvetica, 'Liberation Sans', sans-serif;">
+                <t t-set="heading">Estimate</t><t t-call="scidecs_garage.report_head"/>
+                <table class="table table-sm" style="width: 100%;">
+                    <thead><tr><th>Item</th><th class="text-end">Qty</th><th class="text-end">Price</th><th class="text-end">Total with Tax</th><th>Answer</th></tr></thead>
+                    <tbody>
+                        <tr t-foreach="job.line_ids" t-as="line">
+                            <td><span t-out="line.name"/><t t-if="line.urgency != 'normal'">&#160;(<span t-field="line.urgency"/>)</t></td>
+                            <td class="text-end" t-out="'%g' % line.quantity"/>
+                            <td class="text-end"><span t-out="line.price_unit" t-options="{'widget': 'monetary', 'display_currency': job.currency_id}"/><t t-if="line.discount"> - <span t-out="'%g' % line.discount"/>%</t></td>
+                            <td class="text-end"><span t-field="line.amount_total"/></td>
+                            <td><span t-field="line.decision"/></td>
+                        </tr>
+                    </tbody>
+                </table>
+                <table class="table table-sm table-borderless" style="width: 45%; margin-left: 55%;">
+                    <tr><td>Without tax</td><td class="text-end"><span t-field="job.amount_untaxed"/></td></tr>
+                    <tr><td>Tax</td><td class="text-end"><span t-field="job.amount_tax"/></td></tr>
+                    <tr style="border-top: 1px solid #333333;"><td><strong>Total</strong></td><td class="text-end"><strong><span t-field="job.amount_total"/></strong></td></tr>
+                </table>
+                <p>Declined items are not in the total.</p>
+            </div>
+        </t></t></t>
+    </template>
+
+    <template id="report_inspection">
+        <t t-call="web.html_container"><t t-foreach="docs" t-as="job"><t t-call="web.external_layout">
+            <div class="page" style="font-family: Arial, Helvetica, 'Liberation Sans', sans-serif;">
+                <t t-set="heading">Inspection</t><t t-call="scidecs_garage.report_head"/>
+                <table class="table table-sm" style="width: 100%;">
+                    <thead><tr><th>Area</th><th>Point</th><th>Result</th><th>Finding</th></tr></thead>
+                    <tbody>
+                        <tr t-foreach="job.inspection_ids" t-as="finding">
+                            <td t-out="finding.area or ''"/><td t-out="finding.name"/>
+                            <td t-attf-style="{{'font-weight: bold;' if finding.result in ('soon', 'urgent') else ''}}"><span t-if="finding.result" t-field="finding.result"/></td>
+                            <td t-out="finding.note or ''"/>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </t></t></t>
+    </template>
+
+    <record id="action_report_job_card" model="ir.actions.report">
+        <field name="name">Job Card</field>
+        <field name="model">garage.job</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">scidecs_garage.report_job_card</field>
+        <field name="binding_model_id" ref="model_garage_job"/>
+        <field name="binding_type">report</field>
+    </record>
+    <record id="action_report_estimate" model="ir.actions.report">
+        <field name="name">Estimate</field>
+        <field name="model">garage.job</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">scidecs_garage.report_estimate</field>
+        <field name="binding_model_id" ref="model_garage_job"/>
+        <field name="binding_type">report</field>
+    </record>
+    <record id="action_report_inspection" model="ir.actions.report">
+        <field name="name">Inspection</field>
+        <field name="model">garage.job</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">scidecs_garage.report_inspection</field>
+        <field name="binding_model_id" ref="model_garage_job"/>
+        <field name="binding_type">report</field>
+    </record>
+</odoo>

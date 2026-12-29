@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_garage_intake_form" model="ir.ui.view">
+        <field name="name">garage.intake.form</field>
+        <field name="model">garage.intake</field>
+        <field name="arch" type="xml">
+            <form string="New Job Card">
+                <field name="open_job_id" invisible="1"/>
+                <div class="alert alert-warning" role="alert" invisible="not open_job_id">
+                    This vehicle already has an open job: <field name="open_job_id" class="oe_inline" readonly="1"/>
+                </div>
+                <div class="alert alert-info" role="status" invisible="not declined_count">
+                    <field name="declined_count" class="oe_inline"/> items were declined at an earlier visit. You can offer them again on the job card.
+                </div>
+                <group>
+                    <group>
+                        <field name="plate" placeholder="MH 12 AB 1234"/>
+                        <field name="vehicle_id" invisible="not vehicle_id" readonly="1"/>
+                        <field name="make_id" invisible="vehicle_id"/>
+                        <field name="model_id" invisible="vehicle_id" context="{'default_make_id': make_id}"/>
+                        <field name="partner_id" required="1"/>
+                    </group>
+                    <group>
+                        <field name="odometer"/>
+                        <field name="fuel_level"/>
+                        <field name="promised_on"/>
+                        <field name="technician_id" options="{'no_create': True}"/>
+                    </group>
+                </group>
+                <group>
+                    <field name="request" placeholder="Brakes squeal in the morning. Oil service due."/>
+                    <field name="belongings" placeholder="Child seat, sunglasses"/>
+                </group>
+                <footer>
+                    <button name="action_create" type="object" string="Create Job Card" class="btn-primary"/>
+                    <button string="Cancel" special="cancel" class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_garage_intake" model="ir.actions.act_window">
+        <field name="name">New Job Card</field>
+        <field name="res_model">garage.intake</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <record id="view_garage_send_form" model="ir.ui.view">
+        <field name="name">garage.send.form</field>
+        <field name="model">garage.send</field>
+        <field name="arch" type="xml">
+            <form string="Send Estimate">
+                <p>The customer opens the link on a phone or computer, without a login, and approves or declines each item.</p>
+                <group>
+                    <field name="job_id" invisible="1"/>
+                    <field name="url" widget="CopyClipboardChar" readonly="1"/>
+                    <field name="email" readonly="1"/>
+                    <field name="message"/>
+                </group>
+                <footer>
+                    <button name="action_email" type="object" string="Send Email" class="btn-primary" invisible="not email"/>
+                    <button name="action_sent_myself" type="object" string="I Sent the Link Myself" class="btn-secondary"/>
+                    <button string="Cancel" special="cancel" class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>
