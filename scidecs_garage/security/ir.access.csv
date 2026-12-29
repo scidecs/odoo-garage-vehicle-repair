@@ -1,0 +1,38 @@
+id,name,model_id,group_id/id,operation,domain
+access_garage_usage_settings,garage.usage.settings,garage.usage.settings,base.group_system,crud,
+access_garage_make_technician,garage.make technician,garage.make,scidecs_garage.group_garage_technician,r,
+access_garage_make_advisor,garage.make advisor,garage.make,scidecs_garage.group_garage_advisor,cru,
+access_garage_make_manager,garage.make manager,garage.make,scidecs_garage.group_garage_manager,crud,
+access_garage_model_technician,garage.model technician,garage.model,scidecs_garage.group_garage_technician,r,
+access_garage_model_advisor,garage.model advisor,garage.model,scidecs_garage.group_garage_advisor,cru,
+access_garage_model_manager,garage.model manager,garage.model,scidecs_garage.group_garage_manager,crud,
+access_garage_vehicle_technician,garage.vehicle technician,garage.vehicle,scidecs_garage.group_garage_technician,r,
+access_garage_vehicle_advisor,garage.vehicle advisor,garage.vehicle,scidecs_garage.group_garage_advisor,cru,
+access_garage_vehicle_manager,garage.vehicle manager,garage.vehicle,scidecs_garage.group_garage_manager,crud,
+access_garage_job_technician,garage.job technician,garage.job,scidecs_garage.group_garage_technician,ru,
+access_garage_job_advisor,garage.job advisor,garage.job,scidecs_garage.group_garage_advisor,cru,
+access_garage_job_manager,garage.job manager,garage.job,scidecs_garage.group_garage_manager,crud,
+access_garage_job_line_technician,garage.job.line technician,garage.job.line,scidecs_garage.group_garage_technician,cru,
+access_garage_job_line_advisor,garage.job.line advisor,garage.job.line,scidecs_garage.group_garage_advisor,crud,
+access_garage_inspection_line_technician,garage.inspection.line technician,garage.inspection.line,scidecs_garage.group_garage_technician,crud,
+access_garage_inspection_line_advisor,garage.inspection.line advisor,garage.inspection.line,scidecs_garage.group_garage_advisor,crud,
+access_garage_package_technician,garage.package technician,garage.package,scidecs_garage.group_garage_technician,r,
+access_garage_package_manager,garage.package manager,garage.package,scidecs_garage.group_garage_manager,crud,
+access_garage_package_line_technician,garage.package.line technician,garage.package.line,scidecs_garage.group_garage_technician,r,
+access_garage_package_line_manager,garage.package.line manager,garage.package.line,scidecs_garage.group_garage_manager,crud,
+access_garage_checklist_technician,garage.checklist technician,garage.checklist,scidecs_garage.group_garage_technician,r,
+access_garage_checklist_manager,garage.checklist manager,garage.checklist,scidecs_garage.group_garage_manager,crud,
+access_garage_checklist_point_technician,garage.checklist.point technician,garage.checklist.point,scidecs_garage.group_garage_technician,r,
+access_garage_checklist_point_manager,garage.checklist.point manager,garage.checklist.point,scidecs_garage.group_garage_manager,crud,
+access_garage_intake_advisor,garage.intake advisor,garage.intake,scidecs_garage.group_garage_advisor,cru,
+access_garage_send_advisor,garage.send advisor,garage.send,scidecs_garage.group_garage_advisor,cru,
+access_garage_product_product_technician,product.product technician,product.product,scidecs_garage.group_garage_technician,r,
+access_garage_product_template_technician,product.template technician,product.template,scidecs_garage.group_garage_technician,r,
+access_garage_uom_uom_technician,uom.uom technician,uom.uom,scidecs_garage.group_garage_technician,r,
+access_garage_account_tax_technician,account.tax technician,account.tax,scidecs_garage.group_garage_technician,r,
+rule_garage_vehicle_company,garage.vehicle company,garage.vehicle,,crud,"[('company_id', 'in', company_ids)]"
+rule_garage_job_company,garage.job company,garage.job,,crud,"[('company_id', 'in', company_ids)]"
+rule_garage_job_line_company,garage.job.line company,garage.job.line,,crud,"[('company_id', 'in', company_ids)]"
+rule_garage_inspection_line_company,garage.inspection.line company,garage.inspection.line,,crud,"[('company_id', 'in', company_ids)]"
+rule_garage_package_company,garage.package company,garage.package,,crud,"['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]"
+rule_garage_package_line_company,garage.package.line company,garage.package.line,,crud,"['|', ('package_id.company_id', '=', False), ('package_id.company_id', 'in', company_ids)]"
